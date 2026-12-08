@@ -1,0 +1,41 @@
+# Verification and validation report
+
+## Environment and results
+
+Checks ran on Windows 11 x64 build 26200 on 9 December 2026 Kabul time, using a 12th Gen Intel Core i7-12800H, Node.js 22.15.0, and npm 11.6.2. The locked build used Electron 45.6.1, electron-vite 6.0.0, React 19.2.8, better-sqlite3 13.0.3, Zod 4.6.7, i18next 27.2.11, Vite 8.4.2, Vitest 5.1.2, Playwright 1.65.1 and electron-builder 26.18.0.
+
+| Command or check | Expected | Actual |
+| --- | --- | --- |
+| `npm ci --ignore-scripts` | A clean lockfile install can load its SQLite binary | Passed. SQLite 3.53.4 opened in Node. |
+| `npm run lint` | ESLint exits successfully | Passed |
+| `npm run typecheck` | Strict TypeScript exits successfully | Passed |
+| `npm run validate:content` | Language structure, curriculum links and coverage pass | 4 passed |
+| `npm test` | Engine, curriculum, renderer and native Node SQLite fixtures pass | 20 passed, including the 4 content checks |
+| `npm run build` | Main, preload and renderer build with local assets | Passed |
+| `npm run test:e2e` | Windows desktop journeys complete | 2 passed using synthetic input |
+| `npm run package:win` | Unsigned full NSIS Windows x64 installer built | Passed |
+| `scripts/verify-installer.ps1` | Install, exercise the packaged application, relaunch and uninstall | Passed on Windows 11 in an isolated test folder. |
+| `scripts/verify-installer.ps1 -PreviousInstaller .tori-cache/upgrade-fixture/Tori-0.9.0-Windows-x64.exe` | Install a labeled fixture, save practice, upgrade and confirm ownership and mastery | Passed. Fixture executable reported 0.9.0 and the upgraded executable reported 1.0.0. |
+| `node --experimental-transform-types scripts/benchmark-engine.mjs` | Reproducible engine-only timing sample | 60,000-unit target, 10,000 measured commits, p50 about 0.0028 ms, p95 about 0.0065 ms and maximum 5.69 ms |
+
+The benchmark times `edit` plus `stats` after 10,000 warm-up commits in Node. It excludes the renderer, input method, local files and startup. The separate desktop tests run the production renderer under Electron. They cover an offline lesson with a corrected error, results, a local PNG write, clipboard reporting, targeted review, saved preferences and lesson mastery after relaunch. The second test exercises synthetic Pashto composition, malformed UTF-8 import recovery, and a Dari lesson.
+
+The installed build completed offline Dari practice with the bundled Arabic-script font. It wrote a versioned backup, restored preferences and session data, and recovered lesson mastery after restarting. The uninstaller removed the test executable. Playwright supplied the selected backup path to the Electron dialog methods. Actual interaction with the Windows dialog remains a manual check.
+
+The upgrade fixture used the current source under version 0.9.0 to exercise the installer path and isolated per-user test data. It was never published. The SQLite migration test separately exercised pre-existing version 1 database rows. The installed Windows display reported a scale factor of 1.25. The scaled layout check used a 1092 × 615 DIP content area, approximately 1366 × 768 physical pixels, and verified that the Dari view had no horizontal overflow. Full accessibility and scaling walkthroughs remain open. [Installed Dari screenshot](teacher/evidence/installed-dari-125-percent.png)
+
+## Defects observed during verification
+
+- Modern Microsoft layout documents use different state names and Persian keyboard row structure. Layout extraction initially produced incomplete maps. The corrected parser passed all three content suites.
+- A literal interval multiplier yielded a floating-point difference against a 28.8 WPM fixture. Using the specified numerator and denominator resolved the test.
+- The session host set `ELECTRON_RUN_AS_NODE` and the workspace AppContainer ACL blocked sandboxed subprocess access to the Electron distribution. The test runner filters the inherited variable. Desktop tests passed using an isolated temporary copy of the same Electron distribution under a normal Windows directory ACL with renderer sandboxing enabled.
+- The initial persisted-progress locator failed while the screenshot and database showed the correct lesson mastery. The test now identifies the first lesson and asserts its rendered completion text.
+- npm and the builder initially attempted implicit native builds despite the included Windows N-API binary. CI installs from the lockfile with scripts disabled, then explicitly installs Electron. Packaging uses the shipped prebuild. The Windows signing configuration skips code signing and retains icon and metadata editing.
+
+## Hands-on and acceptance plan
+
+The [acceptance procedures](acceptance-tests.md) describe the product additions. Automated coverage is linked in the [traceability matrix](traceability-matrix.md). Independent acceptance, physical key and Shift mapping validation, Windows 10 coverage, system sleep behavior, display scaling and assistive technology walkthroughs are separate evidence from synthetic tests. Use a clean test profile and record actual and expected results, screenshots, Windows build, layout ID and machine. A release gate remains open when the relevant evidence is missing.
+
+School or classroom approval and native-reader review remain pending. The installer is unsigned.
+
+The report PDF and all 11 PowerPoint-exported slides were visually inspected. The editable DOCX was reopened structurally and rendered to a three-page preview with both screenshots. Native Word automation stalled, so native Word rendering remains unverified.

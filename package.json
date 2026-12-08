@@ -1,0 +1,58 @@
+{
+  "name": "tori-typing-tutor",
+  "version": "1.0.0",
+  "private": true,
+  "description": "An offline typing tutor for English, Pashto, and Dari",
+  "author": "Infinya",
+  "main": "out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "start": "electron-vite preview",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "validate:content": "vitest run tests/content.test.ts",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "build": "node scripts/collect-notices.mjs && electron-vite build",
+    "package:win": "node node_modules/electron/install.js && npm run build && electron-builder --win nsis --x64 --publish never"
+  },
+  "dependencies": {
+    "better-sqlite3": "13.0.3",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "@fontsource/noto-sans": "^5.2.10",
+    "@fontsource/noto-sans-arabic": "5.3.1",
+    "@playwright/test": "1.65.1",
+    "@testing-library/react": "16.3.3",
+    "@types/better-sqlite3": "9.6.0",
+    "@types/node": "^22.15.3",
+    "@types/react": "^19.2.17",
+    "@types/react-dom": "^19.2.3",
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0",
+    "electron-vite": "6.0.0",
+    "eslint": "9.39.5",
+    "i18next": "27.2.11",
+    "jsdom": "26.1.0",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "react-i18next": "18.0.3",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.73.0",
+    "vite": "^8.2.2",
+    "vitest": "5.1.2"
+  },
+  "build": {
+    "appId": "com.infinya.tori",
+    "productName": "Tori",
+    "artifactName": "Tori-${version}-Windows-${arch}.${ext}",
+    "directories": { "output": "release" },
+    "electronDist": "node_modules/electron/dist",
+    "npmRebuild": false,
+    "files": ["out/**/*", "package.json", "docs/third-party-notices.md", "build/THIRD-PARTY-LICENSES.txt"],
+    "win": { "target": "nsis", "icon": "build/icon.ico", "signExecutable": false },
+    "nsis": { "oneClick": false, "perMachine": false, "allowToChangeInstallationDirectory": true, "deleteAppDataOnUninstall": false }
+  }
+}
