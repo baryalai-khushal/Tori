@@ -1,0 +1,9 @@
+# Competitor comparison for Tori 1.1
+
+RapidTyping separates lessons by keyboard layout and offers sound settings for distinct actions, including volume, preview and per-action switches. Those features informed Tori's separate guide-layout selector and its key, error, and completion controls. Tori synthesizes its own cues locally. [RapidTyping lesson editor](https://rapidtyping.com/working-with-lesson-editor.html) · [RapidTyping feedback and sound](https://rapidtyping.com/user-experience.html)
+
+Monkeytype exposes configurable on-screen feedback and sound previews. Its own release notes record work on repeated preview and Backspace behavior. Those examples informed Tori's preview buttons, independent error and word marks, and explicit correction policy before a test. Tori uses native input and its own scoring rules. [Monkeytype settings](https://monkeytype.com/settings) · [Monkeytype release notes](https://github.com/monkeytypegame/monkeytype/releases)
+
+Typing.com groups practice into units, allows learners to enter a higher level, and documents adaptive practice from problem keys. Tori used this as a reference for six visible units, a placement exercise, and recent profile-specific review. The three course packs are original. [Typing.com lesson structure](https://support.typing.com/en/articles/9047425)
+
+Microsoft's default Windows input profiles identify Pashto (Afghanistan) as keyboard 00000463 and specify Persian (Standard) 00050429 for Persian (Afghanistan). Tori uses those sourced guide maps, plus the US guide layout for English and marked Latin abbreviations. The learner selects the actual Windows keyboard. [Microsoft Windows input profiles](https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/default-input-locales-for-windows-language-packs?view=windows-11)

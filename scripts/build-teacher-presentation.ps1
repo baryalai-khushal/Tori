@@ -1,6 +1,7 @@
 ﻿param(
     [string] $DesktopEvidence = 'Desktop acceptance has not been verified.',
-    [string] $PackageEvidence = 'The installer lifecycle has not been verified.'
+    [string] $PackageEvidence = 'The installer lifecycle has not been verified.',
+    [string] $AutomatedEvidence = 'See the test report for the automated check results.'
 )
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
@@ -9,9 +10,9 @@ $preview = Join-Path $projectRoot '.tori-cache/teacher-preview'
 $toriOfficeTemp = Join-Path $env:TEMP ('Tori-teacher-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $dest, $preview, $toriOfficeTemp -Force | Out-Null
 $screenshots = Join-Path $dest 'evidence'
-$homeScreen = Get-ChildItem -LiteralPath $screenshots -Recurse -Filter 'home.png' -ErrorAction SilentlyContinue | Select-Object -First 1
-$practice = Get-ChildItem -LiteralPath $screenshots -Recurse -Filter 'dari-practice.png' -ErrorAction SilentlyContinue | Select-Object -First 1
-$results = Get-ChildItem -LiteralPath $screenshots -Recurse -Filter 'results.png' -ErrorAction SilentlyContinue | Select-Object -First 1
+$homeScreen = Get-ChildItem -LiteralPath $screenshots -Recurse -Filter 'english-repaired.png' -ErrorAction SilentlyContinue | Select-Object -First 1
+$practice = Get-ChildItem -LiteralPath $screenshots -Recurse -Filter 'pashto-error-dark.png' -ErrorAction SilentlyContinue | Select-Object -First 1
+$results = Get-ChildItem -LiteralPath $screenshots -Recurse -Filter 'dari-error-contrast.png' -ErrorAction SilentlyContinue | Select-Object -First 1
 
 function Rgb([int] $red, [int] $green, [int] $blue) {
     return $red + $green * 256 + $blue * 65536
@@ -67,10 +68,10 @@ try {
     $cover.FollowMasterBackground = 0
     $cover.Background.Fill.ForeColor.RGB = $dark
     Add-Box $cover 'Tori | توري' 62 122 780 113 65 $lime $true | Out-Null
-    Add-Box $cover 'Offline desktop typing tutor' 65 248 810 57 34 $paper | Out-Null
+    Add-Box $cover 'Offline desktop typing tutor 1.1' 65 248 810 57 34 $paper | Out-Null
     Add-Box $cover 'Baryalai Khushal · Kabul University' 65 407 780 45 21 $paper | Out-Null
     New-Slide $deck 'Learner need' @('Use a physical keyboard in English, Pashto and Dari.', 'Continue learning without internet access.', 'Keep practice results in local profiles.') $homeScreen | Out-Null
-    New-Slide $deck 'Course and practice requirements' @('Separate interface and practice language choices.', 'Guided courses, timed tests and targeted review.', 'Results, history, milestones and local export.') | Out-Null
+    New-Slide $deck 'Six units in each language' @('At least 60 guided lessons and six cumulative checkpoints per language.', 'Thirty original standalone passages per language.', 'Placement and Continue guide progress while later units stay open.') | Out-Null
     $architecture = New-Slide $deck 'Desktop architecture' @()
     $labels = @('React and typing engine', 'Sandboxed preload', 'Electron main', 'SQLite and local files')
     for ($index = 0; $index -lt $labels.Count; $index++) {
@@ -89,13 +90,13 @@ try {
             $arrow.Line.EndArrowheadStyle = 3
         }
     }
-    New-Slide $deck 'Physical keys and committed text' @('Physical codes drive key and hand guidance.', 'The text control supplies Shift and composed text.', 'Selection and editing are handled before scoring.') $practice | Out-Null
+    New-Slide $deck 'Visible errors and native Backspace' @('Retain the wrong glyph and underline it. Shade its target word.', 'Backspace edits the native buffer once.', 'Keep Arabic-script joins intact while marking errors.') $practice | Out-Null
     New-Slide $deck 'Unicode and scoring' @('NFC graphemes preserve Pashto letter distinctions and the Dari half-space.', 'WPM uses correct retained units and active minutes.', 'Accuracy keeps each incorrect attempt after repair.') | Out-Null
-    New-Slide $deck 'Results and milestones' @('Optional statistics use complete active 10-second intervals.', 'PNG export defaults to hiding the name.', 'Rows and accuracy milestones are kept by profile and language.') $results | Out-Null
+    New-Slide $deck 'Feedback and targeted review' @('Choose character correction, a word boundary gate, or keep typing.', 'Set original key, error and completion cues or mute them.', 'Review a recent substitution and try a fresh example.') $results | Out-Null
     New-Slide $deck 'Local data and recovery' @('Write the result and awarded milestones together.', 'Keep unique session IDs for retry safety.', 'Validate backup records before replacing data.') | Out-Null
-    New-Slide $deck 'Verification evidence' @('20 automated checks passed. Lint, TypeScript and curriculum validation passed.', $DesktopEvidence, $PackageEvidence) | Out-Null
+    New-Slide $deck 'Verification evidence' @($AutomatedEvidence, $DesktopEvidence, $PackageEvidence) | Out-Null
     New-Slide $deck 'Independent release checks' @('Review Pashto and Dari text with native readers.', 'Check physical Windows layouts, display scaling and keyboard access.', 'Record teacher acceptance before distribution.') | Out-Null
-    New-Slide $deck 'Live demonstration' @('Finish a guided lesson and inspect a corrected error.', 'Export an anonymous PNG result.', 'Switch to Dari practice, then copy a bundled text issue.') | Out-Null
+    New-Slide $deck 'Live demonstration' @('Preview the three cues in Settings.', 'Type cax for cat dog, erase x, and finish the word.', 'Open the targeted drill or browse the six course units.') | Out-Null
     $slideOutput = Join-Path $toriOfficeTemp 'Tori-teacher-presentation.pptx'
     $deck.SaveAs($slideOutput, 24)
     Copy-Item -LiteralPath $slideOutput -Destination $dest -Force

@@ -2,7 +2,11 @@ import { performance } from 'node:perf_hooks'
 import { cpus, platform, release } from 'node:os'
 import { version } from 'node:process'
 import { log } from 'node:console'
-import { TypingSession } from '../src/shared/typing.ts'
+import { createServer } from 'vite'
+
+const loader = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false } })
+const { TypingSession } = await loader.ssrLoadModule('/src/shared/typing.ts')
+await loader.close()
 
 const passage = 'ab '.repeat(20_000)
 const session = new TypingSession(passage, 'free', { kind: 'passage' })

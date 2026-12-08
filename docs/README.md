@@ -1,4 +1,4 @@
-# Tori 1.0 software engineering portfolio
+# Tori 1.1 software engineering portfolio
 
 Baryalai Khushal · Individual Software Engineering project · Faculty of Computer Science, Kabul University
 
@@ -10,6 +10,9 @@ Baryalai Khushal · Individual Software Engineering project · Faculty of Comput
 | [Architecture and system models](architecture.md) | Context, use cases, processes, deployment, data and sequences |
 | [Engineering specifications](engineering.md) | Scoring, input, content, database and backup policy |
 | [Bundled passage review](content-review.md) | Stable IDs and worksheet for native readers |
+| [Curriculum inventory](curriculum-inventory.md) | Before and after counts, representative objectives and keyboard-layer coverage |
+| [Baseline and upgrade verification](upgrade-verification.md) | Reproduced issues, score compatibility and installer fixture design |
+| [Competitor comparison](competitor-comparison.md) | Official references and decisions they informed |
 | [Quality and dependability](dependability.md) | Failure cases, mitigations and verification |
 | [Verification and test report](test-report.md) | Commands, defects, evidence and remaining checks |
 | [Acceptance tests](acceptance-tests.md) | Procedures for the product-discussion additions |

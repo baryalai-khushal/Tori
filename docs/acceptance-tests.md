@@ -1,4 +1,4 @@
-# Tori 1.0 Acceptance Tests for Product Discussion Additions
+# Tori 1.1 Acceptance Tests
 
 These procedures verify the product-discussion requirements in the [SRS](srs.md). Automated checks cover parts of these procedures, as recorded in the [test report](test-report.md). Full independent acceptance is pending. Run the cases against a Windows x64 build. Use a controllable clock and committed-input fixture for exact timing and sample boundaries, and use the application UI for settings, files, Progress, and clipboard checks. Record the build, Windows version, fixture IDs, expected and actual results, and evidence for each run. Start each case with clean fixture data unless it specifies a relaunch or retry.
 
@@ -83,3 +83,15 @@ Go offline. Open the report action by keyboard from a bundled lesson and a bundl
 **Covers** TORI-FR-ISSUE-01.
 
 Open the report without a selection and verify the prompt and disabled Copy details action. Select valid source text and induce a clipboard write failure. Verify the report maintains the selection, indicates the failure, and offers a retry. Restore clipboard access and retry. Verify the selected data is copied and success is shown.
+## Tori 1.1 release journeys
+
+Run `tests/e2e/upgrade-journeys.spec.ts` against the installed Windows build. Use separate disposable profiles and capture the actual editor before and after repair.
+
+| Journey | Expected result |
+| --- | --- |
+| English guided `cat dog` | `cax` stays visible with `x` marked. One Backspace leaves `ca`. Entering `t dog` completes the passage with one historical error. |
+| Pashto guided `ښه ورځ` | Entering `ش` for `ښ` marks the mismatch and retains shape and RTL direction. Repair clears the mark, and Results offers a substitution drill followed by a fresh example. |
+| Dari free `من کتاب دارم` | `کباب` marks its mismatch. Repeated Backspace enables repair. Separately deleting a grapheme with a half-space leaves the expected caret and does not add an attempt. |
+| Word policy and native editing | An incorrect final word does not finish until corrected. A selection can be replaced, a held Backspace crosses word boundaries, and extra or missing characters do not mark correctly aligned later words. |
+| Offline sound | The analyser receives non-silent output from previews and an enabled error. A wrong commit emits an error without a click. Muting suppresses output and persists after relaunch. |
+| Courses and upgrade | Navigate six units in each language, complete a lesson and checkpoint and relaunch. Upgrade genuine disposable 1.0 data and verify preferences, history, mastery, custom text, a milestone and backup restore. |

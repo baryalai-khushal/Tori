@@ -1,35 +1,28 @@
 import { describe, expect, it } from 'vitest'
-import { alphabet, course, keyFor } from '../src/shared/course'
-import { languages, passages } from '../src/shared/passages'
-import { units } from '../src/shared/typing'
+import { auditCurriculum } from '../src/shared/curriculum-audit'
+import { course, unitKeys } from '../src/shared/course'
+import { languages } from '../src/shared/passages'
 import { resources } from '../src/renderer/src/i18n'
 
-describe('bundled curriculum', () => {
-  it.each(languages)('validates layout, lesson order, coverage, and passages for %s', language => {
-    const lessons = course(language)
-    const bundle = passages.filter(passage => passage.language === language)
-    expect(lessons.length).toBeGreaterThanOrEqual(20)
-    expect(lessons.filter(lesson => lesson.checkpoint)).toHaveLength(3)
-    expect(new Set([...lessons, ...bundle].map(value => value.id)).size).toBe(lessons.length + bundle.length)
-    expect(new Set(bundle.map(value => value.text)).size).toBe(15)
-    expect(new Set(lessons.map(value => value.text)).size).toBe(lessons.length)
+describe('bundled 1.1 curriculum', () => {
+  it.each(languages)('validates lessons, checkpoints, passages, layout layers, and coverage for %s', language => {
+    const audit = auditCurriculum(language, new Set(Object.keys(resources[language].translation)))
+    expect(audit.issues).toEqual([])
+    expect(audit.guided).toBeGreaterThanOrEqual(60)
+    expect(audit.checkpoints).toBe(6)
+    expect(audit.library).toHaveLength(30)
     for (const difficulty of ['beginner', 'intermediate', 'advanced']) {
-      expect(bundle.filter(value => value.difficulty === difficulty)).toHaveLength(5)
+      expect(audit.library.filter(passage => passage.difficulty === difficulty)).toHaveLength(10)
     }
-    const introduced = new Set([' '])
-    const repeats = new Set<string>()
-    for (const lesson of lessons) {
-      const mapped = new Set(units(lesson.text))
-      if (lesson.beginner) {
-        expect([...mapped].filter(value => !introduced.has(value))).toEqual(lesson.newKeys)
-      }
-      for (const value of mapped) if (introduced.has(value)) repeats.add(value)
-      lesson.newKeys.forEach(value => introduced.add(value))
+    if (language !== 'en-US') {
+      expect(audit.library.filter(passage => passage.mixed)).toHaveLength(3)
+      expect([...audit.layerCounts.keys()].some(layer => layer.startsWith('US '))).toBe(true)
     }
-    expect([...alphabet[language]].filter(value => !introduced.has(value) || !repeats.has(value))).toEqual([])
-    const raw = [...lessons, ...bundle].map(item => item.text).join('')
-    const untypeable = [...new Set(units(raw))].filter(unit => ![...unit].every(value => keyFor(language, value)))
-    expect(untypeable).toEqual([])
+  })
+
+  it('teaches the Pashto contrast and the Dari half-space in context', () => {
+    expect(course('ps-AF').some(lesson => /ش/.test(lesson.text) && /ښ/.test(lesson.text))).toBe(true)
+    expect(course('fa-AF').some(lesson => lesson.text.includes('می‌روم'))).toBe(true)
   })
 
   it('defines the same nonempty translations in all languages', () => {
@@ -37,6 +30,7 @@ describe('bundled curriculum', () => {
     for (const language of languages) {
       expect(Object.keys(resources[language].translation)).toEqual(baseline)
       expect(Object.values(resources[language].translation).every(Boolean)).toBe(true)
+      for (const key of unitKeys) expect(resources[language].translation[key]).toBeTruthy()
     }
   })
 })

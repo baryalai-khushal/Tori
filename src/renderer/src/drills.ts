@@ -1,7 +1,7 @@
 import { alphabet, keyFor, keyRows, longestWords } from '../../shared/course'
 import { passages, type Difficulty, type Language } from '../../shared/passages'
 import type { Result } from '../../shared/contracts'
-import { units, type End, type Mode } from '../../shared/typing'
+import { units, type Correction, type End, type Mode } from '../../shared/typing'
 
 export const materials = ['single', 'selected', 'pairs', 'row', 'hand', 'finger', 'words', 'difficult', 'sentences', 'paragraphs', 'numbers', 'punctuation', 'custom'] as const
 export type Material = typeof materials[number]
@@ -9,7 +9,11 @@ export type Exercise = {
   language: Language; source: Result['source']; id: string; title: string; text: string;
   mode: Mode; end: End; repeat: boolean; material?: Material; next?: Exercise
   generation?: { difficulty: Difficulty; selection: string }
+  correction?: Correction; objective?: string; maxSeconds?: number; mixed?: true; checkpoint?: number;
+  advice?: { key: string; values: Record<string, string | number> }; nextLabel?: string
 }
+
+export const correctionLabels: Record<Correction, string> = { correct: 'correctionCorrect', word: 'correctionWord', keep: 'correctionKeep' }
 
 export function fromPassage(passage: typeof passages[number], mode: Mode = 'free'): Exercise {
   return { ...passage, source: 'passage', mode, end: { kind: 'passage' }, repeat: false }
@@ -23,6 +27,40 @@ export function frequentMistakes(results: Result[], language: Language) {
     }
   }
   return [...totals].sort((a, b) => b[1] - a[1])
+}
+
+export function targetedDrill(language: Language, results: Result[]): Exercise {
+  const recent = results.filter(result => result.language === language).slice(0, 12)
+  const substitutions = new Map<string, Result['mistakes'][number]>()
+  const timings = new Map<string, { count: number; totalMs: number }>()
+  for (const result of recent) {
+    for (const mistake of result.mistakes) {
+      if (!mistake.expected.trim()) continue
+      const key = JSON.stringify([mistake.expected, mistake.entered])
+      const previous = substitutions.get(key)
+      substitutions.set(key, { ...mistake, word: previous?.word || mistake.word, count: (previous?.count ?? 0) + mistake.count })
+    }
+    for (const timing of result.keyTimings ?? []) {
+      const previous = timings.get(timing.key)
+      timings.set(timing.key, { count: (previous?.count ?? 0) + timing.count, totalMs: (previous?.totalMs ?? 0) + timing.totalMs })
+    }
+  }
+  const substitution = [...substitutions.values()].sort((a, b) => b.count - a.count)[0]
+  const wrongKeys = new Set([...substitutions.values()].map(value => value.expected))
+  const slow = [...timings].filter(([key, value]) => value.count >= 5 && value.totalMs / value.count >= 450 && !wrongKeys.has(key))
+    .sort(([, a], [, b]) => b.totalMs / b.count - a.totalMs / a.count)[0]
+  const advice: Exercise['advice'] = substitution ? { key: 'mistakeReason', values: { entered: substitution.entered, expected: substitution.expected, count: substitution.count } }
+    : slow ? { key: 'slowReason', values: { key: slow[0], time: Math.round(slow[1].totalMs / slow[1].count) } }
+      : { key: 'starterReason', values: {} }
+  const key = substitution?.expected ?? slow?.[0] ?? (language === 'en-US' ? 'f' : 'ش')
+  const corpus = passages.filter(passage => passage.language === language && !passage.mixed)
+  const sentences = corpus.flatMap(passage => passage.text.split(/(?<=[.!?؟])\s+/u))
+  const word = substitution?.word || longestWords(sentences.join(' ')).find(candidate => candidate.length >= 3 && candidate.includes(key)) || key
+  const fresh = sentences.find(sentence => sentence.includes(key) && !sentence.includes(word)) ?? sentences.find(sentence => sentence.includes(key)) ?? sentences[0]
+  const typedKeys = substitution && keyFor(language, substitution.entered) ? [substitution.entered, key] : [key, key]
+  const main: Exercise = { language, source: 'drill', id: 'targeted', title: 'difficult', text: [...typedKeys, word, key, word].join(' '),
+    mode: 'guided', correction: 'correct', end: { kind: 'passage' }, repeat: false, advice }
+  return { ...main, nextLabel: 'freshCheck', next: { ...main, id: 'targeted-check', title: 'freshCheck', text: fresh } }
 }
 
 export function drill(language: Language, material: Material, difficulty: Difficulty, selection: string, end: End, mode: Mode, results: Result[]): Exercise {

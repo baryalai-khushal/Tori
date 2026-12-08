@@ -1,6 +1,7 @@
 import i18next from 'i18next'
 import { initReactI18next } from 'react-i18next'
 import { languages } from '../../shared/passages'
+import { upgradeMessages } from './messages-1.1'
 
 const messages = [
   ["home", "Home", "کور", "خانه"],
@@ -149,7 +150,7 @@ const messages = [
 ]
 
 export const resources = Object.fromEntries(languages.map((language, index) => [language, {
-  translation: Object.fromEntries(messages.map(row => [row[0], row[index + 1]]))
+  translation: Object.fromEntries([...messages, ...upgradeMessages].map(row => [row[0], row[index + 1]]))
 }]))
 
 void i18next.use(initReactI18next).init({

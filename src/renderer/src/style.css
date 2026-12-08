@@ -77,6 +77,32 @@ summary { cursor: pointer; font-weight: 600; }
 .practice-sheet { padding: 16px 20px 10px; }
 .passage { line-height: 1.6; margin-block-end: 12px; min-height: 1.6em; max-height: 8em; overflow: auto; text-wrap: pretty; }
 ::highlight(current-key) { background: #e5f68b; color: #26381d; text-decoration: underline; }
+::highlight(target-correct), ::highlight(input-correct) { color: var(--typed-correct); }
+::highlight(target-word), ::highlight(input-word) { background-color: var(--word-error); }
+::highlight(target-wrong), ::highlight(input-wrong) { color: var(--danger); text-decoration: underline wavy; }
+::highlight(target-wrong) { background-color: var(--word-error); }
+.app-shell { --typed-correct: #24603a; --word-error: #f8e7d8; }
+.app-shell[data-theme=dark] { --typed-correct: #a2dd9f; --word-error: #52392e; }
+@media(prefers-color-scheme: dark) {
+  .app-shell[data-theme=system] { --typed-correct: #a2dd9f; --word-error: #52392e; }
+}
+.app-shell[data-theme=contrast] {
+  --surface: #000; --background: #101010; --line: #fff; --text: #fff; --muted: #eee;
+  --hover: #383838; --accent: #ffff80; --danger: #ff9b91; --typed-correct: #a5ffb0; --word-error: #4c261f;
+}
+.app-shell[data-theme=contrast] :focus-visible { outline-color: #ffff80; }
+.passage { color: var(--muted); }
+.practice-screen { display: flex; flex-direction: column; }
+.practice-screen > .metric-grid.detail { order: 1; margin-block-start: 12px; }
+.policy-note { font-size: .86rem; margin-block-end: 8px; }
+.entered-review { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: baseline; margin-block: 4px; }
+.entered-review > span { font-size: .8rem; color: var(--muted); }
+.entered-text { font-size: 1.12rem; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 4.8em; overflow: auto; }
+.typing-field[aria-invalid=true] { border-color: var(--danger); }
+.sound-controls .cue-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.course-units { display: flex; flex-wrap: wrap; gap: 6px; margin-block-end: 14px; }
+.course-units button { min-width: 3rem; }
+.lesson-objective { font-weight: 600; }
 .typing-field { min-height: 48px; height: 63px; font-size: 1.12rem; resize: vertical; line-height: 1.45; }
 .practice-feedback { min-height: 1.65em; display: flex; justify-content: space-between; gap: 10px; font-size: .82rem; color: var(--muted); padding-block-start: 4px; }
 .error-text { color: var(--danger); font-weight: 600; }

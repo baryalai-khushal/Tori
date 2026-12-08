@@ -1,4 +1,36 @@
-# Verification and validation report
+# Tori verification and validation report
+
+## Tori 1.1 results
+
+The Windows 11 build used Node.js 22.15.0, Electron 45.6.1, Vitest 5.1.2, Playwright 1.65.1 and electron-builder 26.18.0. The [baseline reproduction](upgrade-verification.md) records the observed symptoms separately from the learner's report.
+
+| Check | 1.1 result |
+| --- | --- |
+| Clean lockfile installation | `npm ci --ignore-scripts` passed in a new fixture folder, and SQLite 3.53.4 opened in Node. |
+| Lint and strict TypeScript | Passed |
+| Content validation | Five checks passed. The generated inventory contains exact counts and per-layout coverage. |
+| Unit and integration | 27 checks passed, including scoring, editing, backup, recommendations and policy-separated bests. |
+| Desktop production renderer | Seven Electron scenarios passed, including the two previous workflows and five 1.1 journeys. |
+| Windows x64 NSIS package | Built unsigned. The genuine 1.0 installer was retained and checked against its baseline SHA-256. |
+| `node scripts/benchmark-engine.mjs` | 60,000-unit target and 10,000 measured edit-and-stats commits after warm-up. Median 0.81 ms, p95 4.77 ms, maximum 51.11 ms on the test machine. This is engine-only timing. |
+
+The English test retained `cax`, marked the wrong glyph and word, deleted one glyph with Backspace, and finished at 87.5% accuracy. The scored word gate refused to submit the wrong final word and stored one result after repair. The Pashto test retained `ش` in the RTL editor and offered a substitution drill and fresh follow-up. The Dari test covered `کباب` versus `کتاب`, repeated native Backspace, half-space editing, replacement, and realignment after extra and missing letters.
+
+The audio fixture observed the actual Web Audio graph at the connection to the destination. All three previews and a live error produced non-silent samples. An error emitted a single cue without a companion click. Mute suppressed output and persisted, along with the chosen volume and click setting. Real-device listening is a separate pending check.
+
+All six units opened for each language. The course fixture completed a lesson and checkpoint, restarted, and confirmed Continue opened the next activity. During development, validation found two legacy lesson bodies per language that repeated standalone passages. The new bodies retain their original lesson IDs. Desktop testing also exposed ambiguous language-control labels and an existing test that needed to erase its now-retained mistake. Explicit labels and a native Backspace corrected those failures.
+
+## Genuine Windows installer upgrade
+
+The test installed the retained 1.0.0 NSIS package, created two profiles through the actual app, completed a guided lesson and three library passages, and exported a backup with a custom passage and an earned milestone. Installing 1.1.0 in the same disposable folder preserved each profile setting, record and score. The saved English lesson still showed Completed in the 1.1 course. Offline restore and re-export of the 1.0 backup succeeded. The script used isolated learner data and avoided the personal data directory.
+
+All seven Playwright scenarios also passed through the installed 1.1.0 executable. The fixture was uninstalled successfully. The installed evidence includes English light, Pashto dark, and Dari high-contrast screenshots before and after repair. [English error](teacher/evidence/english-error.png) · [Pashto error](teacher/evidence/pashto-error-dark.png) · [Dari error](teacher/evidence/dari-error-contrast.png)
+
+Visual inspection found that on the initial dark screen an erroneous active glyph inherited the lime caret background. The final CSS gives that glyph the higher-priority error background. Computed error foreground to background contrast ratios are 4.90:1 in light, 5.50:1 in dark, and 6.45:1 in high contrast. The keyboard hint and guide appear before the optional statistics when vertical space is limited.
+
+The six screenshots render at 1365 × 769 physical pixels for the target-size window on the 125% test display. The three-page PDF, three-page editable DOCX preview and 11 PowerPoint-rendered slides were visually inspected. Native-reader review, physical Windows layouts and modifiers, Windows 10, operating-system IMEs, real-device listening, native Word rendering and independent classroom acceptance remain open. The app is an unsigned candidate. Audio was verified at the analyser, before the physical output device.
+
+## Archived 1.0 verification
 
 ## Environment and results
 

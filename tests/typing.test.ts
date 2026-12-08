@@ -14,9 +14,15 @@ describe('committed-text scoring', () => {
   })
 
   it('corrects an outstanding error in guided mode', () => {
-    const run = new TypingSession('ab', 'guided', { kind: 'passage' })
-    run.edit(0, 0, 'xxab', 1)
-    expect(run.stats(4000)).toMatchObject({ correct: 2, incorrect: 2, fixed: 1, accuracy: 50, wpm: null })
+    const run = new TypingSession('cat dog', 'guided', { kind: 'passage' })
+    run.edit(0, 0, 'cax extra', 1)
+    expect(run.inputText).toBe('cax')
+    expect(run.alignment.input).toEqual(['correct', 'correct', 'wrong'])
+    expect(run.alignment.groups[0]).toMatchObject({ word: 'cat', bad: true })
+    run.edit(2, 3, '', 300)
+    expect(run.stats(300)).toMatchObject({ incorrect: 1, remaining: 0, fixed: 0 })
+    run.edit(2, 2, 't dog', 600)
+    expect(run.stats(4000)).toMatchObject({ correct: 7, incorrect: 1, fixed: 1, accuracy: 87.5, wpm: null })
     expect(run.reason).toBe('passage')
   })
 
@@ -46,14 +52,48 @@ describe('committed-text scoring', () => {
     expect(run.stats(2000)).toMatchObject({ correct: 2, incorrect: 0, accuracy: 100 })
   })
 
-  it('allows a replacement in free practice and rejects it in scored mode', () => {
+  it('allows a selection replacement in free and scored modes', () => {
     for (const mode of ['free', 'scored'] as const) {
       const run = new TypingSession('abcd', mode, { kind: 'passage' })
       run.edit(0, 0, 'axc', 0)
       run.edit(1, 2, 'b', 1000)
-      expect(run.text).toBe(mode === 'free' ? 'abc' : 'axc')
-      expect(run.remaining).toBe(mode === 'free' ? 0 : 1)
+      expect(run.text).toBe('abc')
+      expect(run.remaining).toBe(0)
+      expect(run.incorrect).toBe(1)
     }
+  })
+
+  it('blocks a wrong final word until it is repaired and finishes once', () => {
+    const run = new TypingSession('cat dog', 'scored', { kind: 'passage' }, false, 'word')
+    run.edit(0, 0, 'cat dox', 0)
+    expect(run.text).toBe('cat dox')
+    run.edit(7, 7, ' ', 400)
+    run.finish(450)
+    expect(run.inputText).toBe('cat dox')
+    expect(run.reason).toBeNull()
+    run.edit(6, 7, 'g', 500)
+    const finished = run.stats(800)
+    run.edit(6, 7, 'z', 1800)
+    expect(run.stats(1800)).toEqual(finished)
+    expect(run.reason).toBe('passage')
+  })
+
+  it.each(['caat', 'ct'])('realigns following words after the length error %s', word => {
+    const run = new TypingSession('cat dog sun', 'free', { kind: 'passage' })
+    run.edit(0, 0, word + ' dog ', 0)
+    expect(run.alignment.groups.filter(group => group.word).map(group => group.bad)).toEqual([true, false])
+    expect(run.remaining).toBe(1)
+    expect(run.target[run.targetAt(run.typed.length)]).toBe('s')
+  })
+
+  it('records timed correct keys without turning a deletion into a timing sample', () => {
+    const run = new TypingSession('abc d', 'free', { kind: 'passage' })
+    run.edit(0, 0, 'a', 100)
+    run.edit(1, 1, 'b', 350)
+    run.edit(1, 2, '', 500)
+    run.edit(1, 1, 'b', 750)
+    expect(run.keyTimings.get('b')).toEqual({ key: 'b', count: 2, totalMs: 650 })
+    expect(run.stats(900)).toMatchObject({ correct: 3, incorrect: 0, fixed: 0 })
   })
 })
 

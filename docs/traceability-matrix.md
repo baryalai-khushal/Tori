@@ -1,4 +1,4 @@
-# Tori 1.0 requirements traceability
+# Tori 1.1 requirements traceability
 
 Implementation status records source coverage. Check the [test report](test-report.md) for execution evidence and [acceptance procedures](acceptance-tests.md) for manual criteria.
 
@@ -23,3 +23,9 @@ Implementation status records source coverage. Check the [test report](test-repo
 | TORI-FR-MILE-01 | Eligibility and Progress, `src/shared/progress.ts`, `src/renderer/src/views.tsx` | AT-MILE-01 and AT-MILE-02, `tests/store.test.ts` | Store fixtures pass. |
 | TORI-FR-MILE-02 | Profile data and awards, `src/main/store.ts` | AT-MILE-03, `tests/store.test.ts` | Store isolation and retry fixtures pass. |
 | TORI-FR-ISSUE-01 | Report view and clipboard, `src/renderer/src/Modal.tsx`, `src/main/index.ts` | AT-ISSUE-01 and AT-ISSUE-02, desktop profile journey | Implemented. Clipboard fault and RTL excerpt verification pending. |
+| TORI-FR-EDIT-11 | Native edit and intact text highlights, `src/renderer/src/Practice.tsx`, `src/shared/alignment.ts` | English `cax`, Pashto `ش` for `ښ`, Dari `کباب`, half-space, selection and repeated Backspace | See 1.1 test report and installed screenshots. |
+| TORI-FR-POLICY-11 | Policy gate and v2 comparison, `src/shared/typing.ts`, `src/renderer/src/drills.ts` | Unit gate and installed wrong-final-word test | See 1.1 test report. |
+| TORI-FR-AUDIO-11 | Local synth and profile controls, `src/renderer/src/sound.ts`, `src/shared/contracts.ts` | Desktop Web Audio analyser, mute and relaunch | Signal evidence and human listening are tracked separately. |
+| TORI-FR-COURSE-11 | Six unit packs and visible learner objectives, `src/shared/course.ts`, `src/shared/lesson-samples.ts`, `src/shared/additional-passages.ts` | Curriculum validator, inventory, desktop navigation and checkpoint | Native-reader and physical-layout review remain open. |
+| TORI-FR-REVIEW-11 | Recent error and timing recommendations, `src/renderer/src/drills.ts` | Desktop Pashto correction, targeted drill and fresh example | See 1.1 test report. |
+| TORI-FR-UPGRADE-11 | Stable lesson IDs and compatible backup schema, `src/main/store.ts`, `scripts/verify-upgrade.ps1` | Genuine 1.0 install, seed, backup, upgrade, compare, restore and re-export | See 1.1 test report. |

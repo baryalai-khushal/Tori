@@ -5,11 +5,15 @@ export const languageSchema = z.enum(languages)
 export const idSchema = z.uuid()
 export const preferencesSchema = z.object({
   interface: languageSchema, practice: languageSchema, stats: z.boolean(), guide: z.boolean(),
-  theme: z.enum(['light', 'dark', 'system']), textSize: z.number().int().min(20).max(44),
-  dailyMinutes: z.number().int().min(1).max(120), sound: z.boolean(), favorites: z.array(z.string().max(100)).default([])
+  theme: z.enum(['light', 'dark', 'contrast', 'system']), textSize: z.number().int().min(20).max(44),
+  dailyMinutes: z.number().int().min(1).max(120), sound: z.boolean(), favorites: z.array(z.string().max(100)).default([]),
+  soundVolume: z.number().int().min(0).max(100).default(30), keySound: z.boolean().default(false),
+  errorSound: z.boolean().default(true), completionSound: z.boolean().default(false),
+  layout: z.enum(['auto', ...languages]).default('auto')
 })
 export const defaults: Preferences = { interface: 'en-US', practice: 'en-US', stats: false,
-  guide: true, theme: 'system', textSize: 30, dailyMinutes: 10, sound: false, favorites: [] }
+  guide: true, theme: 'system', textSize: 30, dailyMinutes: 10, sound: true, favorites: [],
+  soundVolume: 30, keySound: false, errorSound: true, completionSound: true, layout: 'auto' }
 export const profileSchema = z.object({
   id: idSchema, name: z.string().trim().min(1).max(60), preferences: preferencesSchema
 })
@@ -27,7 +31,9 @@ export const resultSchema = z.object({
   wpm: z.number().nonnegative().nullable(), cpm: z.number().nonnegative().nullable(), accuracy: z.number().min(0).max(100).nullable(),
   correct: count, incorrect: count, fixed: count, remaining: count,
   highest: z.number().nonnegative().nullable(), lowest: z.number().nonnegative().nullable(),
-  mistakes: z.array(z.object({ expected: z.string().max(100), entered: z.string().max(100), count })).max(10_000)
+  mistakes: z.array(z.object({ expected: z.string().max(100), entered: z.string().max(100),
+    word: z.string().max(200).optional(), count })).max(10_000),
+  keyTimings: z.array(z.object({ key: z.string().max(100), count, totalMs: z.number().nonnegative() })).max(2000).optional()
 })
 export const milestoneSchema = z.object({
   profileId: idSchema, language: languageSchema, id: z.string().max(100), date: dateSchema

@@ -7,7 +7,8 @@ import { units } from '../../src/shared/typing'
 function desktopOptions(directory: string) {
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) =>
     name !== 'ELECTRON_RUN_AS_NODE' && name !== 'CHROME_CRASHPAD_PIPE_NAME'))
-  return { args: [resolve('out/main/index.js')], executablePath: process.env.TORI_ELECTRON_EXE,
+  return { args: process.env.TORI_PACKAGED_EXE ? [] : [resolve('out/main/index.js')],
+    executablePath: process.env.TORI_PACKAGED_EXE ?? process.env.TORI_ELECTRON_EXE,
     env: { ...env, TORI_DATA_DIRECTORY: directory } }
 }
 
@@ -31,6 +32,8 @@ test('offline profile, corrected input, result card, issue report, and persisted
     await page.getByRole('checkbox', { name: 'Detailed statistics' }).check()
     await expect(page.getByText('Highest WPM')).toBeVisible()
     await field.focus()
+    await expect(field).toHaveValue('!')
+    await field.press('Backspace')
     const lesson = course('en-US')[0]
     for (const unit of units(lesson.text)) await page.keyboard.insertText(unit)
     await expect(page.getByRole('heading', { name: 'Results', exact: true })).toBeVisible()

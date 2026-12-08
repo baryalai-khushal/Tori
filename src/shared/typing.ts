@@ -1,7 +1,11 @@
+import { alignBuffer, emptyAlignment } from './alignment'
+
 export type Mode = 'guided' | 'free' | 'scored'
+export type Correction = 'correct' | 'word' | 'keep'
 export type End = { kind: 'passage' | 'unlimited' } | { kind: 'time' | 'words' | 'characters'; value: number }
 export type Finish = 'passage' | 'target' | 'timeout' | 'early'
-export type Mistake = { expected: string; entered: string; count: number }
+export type Mistake = { expected: string; entered: string; count: number; word?: string }
+export type KeyTiming = { key: string; count: number; totalMs: number }
 type Unit = { value: string }
 
 const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
@@ -39,7 +43,9 @@ export class TypingSession {
   readonly target: string[]
   readonly typed: Unit[] = []
   readonly mistakes = new Map<string, Mistake>()
+  readonly keyTimings = new Map<string, KeyTiming>()
   readonly pending = new Set<number>()
+  alignment = emptyAlignment()
   correct = 0
   incorrect = 0
   fixed = 0
@@ -51,13 +57,14 @@ export class TypingSession {
   private active = 0
   private resumedAt = 0
   private nextBoundary = 10_000
-  private correctRetained = 0
+  private previousCommit: number | null = null
   private partial = ''
   private readonly intervalUnits = new Set<Unit>()
   private readonly fullTarget: string[]
   private readonly chunk: string[]
 
-  constructor(text: string, readonly mode: Mode, readonly end: End, readonly repeat = false) {
+  constructor(text: string, readonly mode: Mode, readonly end: End, readonly repeat = false,
+    readonly correction: Correction = mode === 'guided' ? 'correct' : 'keep') {
     this.fullTarget = units(text)
     this.chunk = units(' ' + text)
     this.target = [...this.fullTarget]
@@ -68,7 +75,7 @@ export class TypingSession {
   get text() { return this.typed.map(unit => unit.value).join('') }
   get inputText() { return this.text + this.partial }
   get partialUnit() { return this.partial }
-  get remaining() { return this.typed.length - this.correctRetained }
+  get remaining() { return this.alignment.errors }
   get accuracy() { return this.correct + this.incorrect ? 100 * this.correct / (this.correct + this.incorrect) : null }
 
   elapsed(now: number) {
@@ -88,7 +95,7 @@ export class TypingSession {
       let count = 0
       for (const unit of this.intervalUnits) {
         const index = this.typed.indexOf(unit)
-        if (index >= 0 && unit.value === this.target[index]) count++
+        if (index >= 0 && this.alignment.input[index] === 'correct') count++
       }
       this.intervalUnits.clear()
       const sample = count * 60 / 50
@@ -120,23 +127,38 @@ export class TypingSession {
 
   finish(now: number) {
     const time = this.advance(now)
+    if (this.correction !== 'keep' && this.remaining > 0 && this.alignment.frontier >= this.target.length) return
     if (!this.reason) this.close(time, 'early')
   }
 
-  private record(position: number, value: string) {
-    const expected = this.target[position]
-    if (value !== expected) {
+  targetAt(caret: number) {
+    if (caret < this.typed.length) return Math.max(0, this.alignment.positions[caret] >= 0 ? this.alignment.positions[caret] :
+      this.alignment.groups.find(group => caret >= group.start && caret < group.end)?.wordEnd ?? this.alignment.frontier)
+    const firstWrong = this.alignment.target.findIndex(mark => mark === 'wrong')
+    if (this.correction !== 'keep' && this.remaining > 0 && firstWrong >= 0) return firstWrong
+    return this.alignment.frontier
+  }
+
+  private record(position: number, value: string, correct: boolean, word: string, time: number) {
+    const expected = this.target[position] ?? ''
+    const delay = this.previousCommit === null ? 0 : time - this.previousCommit
+    this.previousCommit = time
+    if (!correct) {
       this.incorrect++
       this.pending.add(position)
-      const key = JSON.stringify([expected, value])
+      const key = JSON.stringify([expected, value, word])
       const mistake = this.mistakes.get(key)
       if (mistake) mistake.count++
-      else this.mistakes.set(key, { expected, entered: value, count: 1 })
-      return false
+      else this.mistakes.set(key, { expected, entered: value, count: 1, word })
+      return
     }
     this.correct++
     if (this.pending.delete(position)) this.fixed++
-    return true
+    if (delay > 0 && delay <= 3000 && value.trim()) {
+      const timing = this.keyTimings.get(value)
+      if (timing) { timing.count++; timing.totalMs += delay }
+      else this.keyTimings.set(value, { key: value, count: 1, totalMs: delay })
+    }
   }
 
   edit(start: number, end: number, text: string, now: number) {
@@ -144,21 +166,21 @@ export class TypingSession {
     const entries = units(text)
     const time = this.advance(now)
     if (this.reason) return start
-    if (this.mode === 'scored' && (start !== this.typed.length || end !== start)) return this.typed.length
     this.partial = ''
     if (!this.started && !entries.length) return start
-
-    if (this.mode === 'guided') {
-      start = this.typed.length
-      end = start
-    }
-    const inserted: Unit[] = []
+    const removed = this.typed.splice(start, end - start)
+    for (const unit of removed) this.intervalUnits.delete(unit)
+    if (removed.length) this.alignment = alignBuffer(this.typed, this.target, this.alignment, start)
+    let caret = start
     for (const [index, value] of entries.entries()) {
-      const position = start + inserted.length
-      if (position >= this.target.length) break
-      if (this.end.kind === 'characters' && position >= this.end.value) break
-      if (index === entries.length - 1 && end === this.typed.length && value !== this.target[position] &&
-          this.target[position].normalize('NFD').startsWith(value.normalize('NFD'))) {
+      if (this.correction === 'correct' && this.remaining > 0) break
+      const last = this.alignment.groups.at(-1)
+      if (this.correction === 'word' && caret === this.typed.length && /^\s$/u.test(value) && last?.word &&
+          (last.bad || last.targetEnd < last.wordEnd)) break
+      const expectedPosition = this.targetAt(caret)
+      const expected = this.target[expectedPosition]
+      if (index === entries.length - 1 && caret === this.typed.length && expected && value !== expected &&
+          expected.normalize('NFD').startsWith(value.normalize('NFD'))) {
         this.partial = value
         break
       }
@@ -166,38 +188,35 @@ export class TypingSession {
         this.started = true
         this.resumedAt = now
       }
-      const correct = this.record(position, value)
-      if (!correct && this.mode === 'guided') continue
       const unit = { value }
-      inserted.push(unit)
+      this.typed.splice(caret, 0, unit)
+      this.alignment = alignBuffer(this.typed, this.target, this.alignment, caret)
+      const position = this.alignment.positions[caret]
+      const group = this.alignment.groups.find(item => caret >= item.start && caret < item.end)
+      this.record(position >= 0 ? position : expectedPosition, value, this.alignment.input[caret] === 'correct', group?.word ?? '', time)
+      caret++
       this.intervalUnits.add(unit)
-      if (this.end.kind === 'words' && this.target[position + 1]?.match(/\s/u) &&
-          this.target.slice(0, position + 1).join('').trim().split(/\s+/u).length >= this.end.value) break
+      if (this.repeat) this.extend()
+      if (this.complete(time)) break
     }
-    const affected = Math.max(start, Math.min(end, start + inserted.length))
-    const lengthChanged = end - start !== inserted.length
-    const previousEnd = lengthChanged ? this.typed.length : affected
-    for (let index = start; index < previousEnd; index++) {
-      if (this.typed[index]?.value === this.target[index]) this.correctRetained--
-    }
-    const removed = this.typed.splice(start, end - start, ...inserted)
-    for (const unit of removed) this.intervalUnits.delete(unit)
-    const nextEnd = lengthChanged ? this.typed.length : start + inserted.length
-    for (let index = start; index < nextEnd; index++) {
-      if (this.typed[index]?.value === this.target[index]) this.correctRetained++
-    }
-    if (this.repeat) this.extend()
+    if (!this.reason && !this.partial) this.complete(time)
+    return caret
+  }
+
+  private complete(time: number) {
+    if (this.partial || (this.correction !== 'keep' && this.remaining > 0)) return false
+    const frontier = this.alignment.frontier
     if (this.end.kind === 'characters' && this.typed.length >= this.end.value) this.close(time, 'target')
-    else if (this.end.kind === 'words' && this.typed.length > 0 &&
-        (this.typed.length === this.target.length || /^\s$/u.test(this.target[this.typed.length] ?? '')) &&
-        this.target.slice(0, this.typed.length).join('').trim().split(/\s+/u).length >= this.end.value) this.close(time, 'target')
-    else if (!this.repeat && this.typed.length >= this.fullTarget.length) this.close(time, 'passage')
-    return start + inserted.length
+    else if (this.end.kind === 'words' && frontier > 0 &&
+        (frontier === this.target.length || /^\s$/u.test(this.target[frontier] ?? '')) &&
+        this.alignment.groups.filter(group => group.word).length >= this.end.value) this.close(time, 'target')
+    else if (!this.repeat && frontier >= this.fullTarget.length) this.close(time, 'passage')
+    return this.reason !== null
   }
 
   stats(now: number) {
     const time = this.advance(now)
-    const cpm = time >= 1000 ? this.correctRetained * 60_000 / time : null
+    const cpm = time >= 1000 ? this.alignment.correct * 60_000 / time : null
     return { time, cpm, wpm: cpm === null ? null : cpm / 5, accuracy: this.accuracy,
       correct: this.correct, incorrect: this.incorrect, fixed: this.fixed, remaining: this.remaining,
       highest: this.highest, lowest: this.lowest }

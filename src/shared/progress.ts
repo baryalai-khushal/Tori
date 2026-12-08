@@ -3,8 +3,11 @@ import { course, rowKeys } from './course'
 import type { Result } from './contracts'
 import type { Language } from './passages'
 
-export const mastery = (result: Result) => result.source === 'lesson' && result.reason === 'passage' &&
-  (result.accuracy ?? 0) >= (course(result.language).find(lesson => lesson.id === result.contentId)?.accuracy ?? Infinity)
+export function mastery(result: Result) {
+  if (result.source !== 'lesson' || result.reason !== 'passage') return false
+  const lesson = course(result.language).find(item => item.id === result.contentId)
+  return !!lesson && (result.accuracy ?? 0) >= lesson.accuracy && (!lesson.maxSeconds || result.time <= lesson.maxSeconds * 1000)
+}
 export const qualifies = (result: Result) => result.source === 'passage' && result.mode !== 'guided' &&
   result.reason === 'passage' && (result.accuracy ?? 0) >= 95 &&
   passages.some(passage => passage.id === result.contentId && passage.language === result.language)

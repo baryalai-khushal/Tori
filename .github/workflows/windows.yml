@@ -25,12 +25,12 @@ jobs:
       - run: npm run package:win
       - shell: pwsh
         run: |
-          $installer = Get-Item release/Tori-1.0.0-Windows-x64.exe
+          $installer = Get-Item release/Tori-1.1.0-Windows-x64.exe
           $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $installer.FullName).Hash.ToLowerInvariant()
           Set-Content -Encoding ascii release/SHA256SUMS.txt "$hash  $($installer.Name)"
       - uses: actions/upload-artifact@v4
         with:
           name: Tori-Windows-x64
           path: |
-            release/Tori-1.0.0-Windows-x64.exe
+            release/Tori-1.1.0-Windows-x64.exe
             release/SHA256SUMS.txt

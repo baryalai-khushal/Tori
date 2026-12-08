@@ -58,9 +58,14 @@ const dari = [
   ['گزارش پروژه', 'گزارش خوب حدس را از اندازه گیری جدا می سازد. نویسنده روش آزمایش را توضیح می دهد تا خواننده بتواند همان آزمایش را دوباره انجام دهد.']
 ]
 
-export type Passage = { id: string; title: string; text: string; difficulty: Difficulty; language: Language }
-const byLanguage = { 'en-US': english, 'ps-AF': pashto, 'fa-AF': dari }
-export const passages: Passage[] = languages.flatMap(language => byLanguage[language].map(([title, text], index) => ({
+export type Passage = { id: string; title: string; text: string; difficulty: Difficulty; language: Language; mixed?: true }
+const byLanguage: Record<Language, SourcePassage[]> = {
+  'en-US': [...english.map(([title, text]): SourcePassage => [title, text]), ...additionalEnglish],
+  'ps-AF': [...pashto.map(([title, text]): SourcePassage => [title, text]), ...additionalPashto],
+  'fa-AF': [...dari.map(([title, text]): SourcePassage => [title, text]), ...additionalDari]
+}
+export const passages: Passage[] = languages.flatMap(language => byLanguage[language].map(([title, text, mixed], index) => ({
   id: `${language}-P${String(index + 1).padStart(2, '0')}`, title, text, language,
-  difficulty: index < 5 ? 'beginner' : index < 10 ? 'intermediate' : 'advanced'
+  mixed, difficulty: index % 15 < 5 ? 'beginner' : index % 15 < 10 ? 'intermediate' : 'advanced'
 })))
+import { additionalDari, additionalEnglish, additionalPashto, type SourcePassage } from './additional-passages'

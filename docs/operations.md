@@ -29,10 +29,10 @@ npm.cmd run package:win
 
 The lockfile install uses the bundled better-sqlite3 N-API prebuild. The explicit Electron installer downloads Electron without invoking npm's implicit native build hook. The builder targets NSIS and writes to `release`. CI uses the same command path. In a write-restricted workspace, set `electron_config_cache`, `ELECTRON_CACHE`, `ELECTRON_BUILDER_CACHE` and npm cache to workspace-local folders. Runtime normally stores `tori.sqlite` under Electron's per-user data directory. Tests set `TORI_DATA_DIRECTORY` to a disposable fixture.
 
-Run `scripts/verify-installer.ps1` from a clean Windows account to verify first install and uninstall. The optional `-PreviousInstaller` parameter accepts the labeled 0.9.0 test fixture. Build the fixture with `node node_modules/electron-builder/cli.js --win nsis --x64 --publish never --config.extraMetadata.version=0.9.0 --config.directories.output=.tori-cache/upgrade-fixture` after a production build. It uses the current source and is intended for installation testing only.
+Run `scripts/verify-upgrade.ps1 -DesktopJourneys` from a clean Windows account to verify the genuine 1.0.0-to-1.1.0 upgrade and the installed UI. Place both versioned installers under `release`. The script refuses to replace an existing Tori installation and overrides the data directory to protect real learner data.
 
 For the teacher package, install `scripts/report-requirements.txt` into a Python environment and run `python scripts/build-report.py --upgrade-passed` when the upgrade check has passed. Run `scripts/build-teacher-presentation.ps1` on Windows with PowerPoint available, supplying the observed desktop and installer outcomes with `-DesktopEvidence` and `-PackageEvidence`. The builders use the recorded screenshots under `docs/teacher/evidence`.
 
 ## Release notes
 
-Tori 1.0.0 introduces offline English, Pashto and Dari courses, local progress and profiles, editable drills, PNG results, row and accuracy milestones, and clipboard issue reporting. Consult the release checklist for the status of this build.
+Tori 1.1.0 expands the three courses and introduces visible errors, natural Backspace, correction policies and local audio controls. The [release notes](release-notes.md) summarize this build.

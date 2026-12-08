@@ -20,18 +20,18 @@ PAGES = [
         "Project and architecture",
         [
             ("Problem and scope", "Tori helps learners practice a physical keyboard in English, Pashto and Dari without an internet connection. It connects guided lessons, independent practice and local progress."),
-            ("Learner workflow", "The learner picks the interface and practice languages independently, checks the Windows layout and chooses a local profile or guest. Courses progress from keys to passages. Results include speed, accuracy and difficult input."),
-            ("Product discussion additions", "Tori offers optional detailed statistics, a local PNG result card with the profile name hidden by default, row and accuracy milestones, and a clipboard report for bundled text."),
-            ("Design tradeoff", "A physical code drives coaching while the native text input supplies committed text. This handles Shift and composition across layouts. It also requires the renderer to track edits and commit boundaries."),
+            ("Learner workflow", "Six units in each language progress from home position to sustained typing. The learner can try placement, enter a later unit, or use Continue. Each language has at least 60 guided lessons, six checkpoints and 30 standalone passages."),
+            ("Changes after learner feedback", "Wrong characters stay in the native editor. Underlines mark the precise error and shading marks its word. Backspace and selection editing work in guided, free and scored practice. Three correction policies specify when progress pauses."),
+            ("Design tradeoff", "The editor retains the actual text. Whole-word alignment keeps later words readable after a missing or extra letter. Attempt history preserves what happened at commit time while the live marks and speed reflect the repaired buffer."),
         ],
     ),
     (
         "Input, scoring and evidence",
         [
-            ("Multilingual input", "The exercise controls direction independently of the interface. NFC graphemes preserve spelling distinctions, digit forms and Dari half-spaces. Bundled Noto fonts and layout tables provide offline rendering and guidance."),
+            ("Multilingual input", "Intact text nodes preserve shaping while highlight ranges mark individual graphemes. Pashto distinctions and Dari half-spaces remain significant. The guide supports the sourced Windows layouts, including US abbreviations in marked RTL passages."),
             ("Scoring", "WPM divides correct retained graphemes by five and by the active minutes. Accuracy uses all committed attempts, including corrected mistakes. High and low WPM use complete 10-second active intervals."),
-            ("Dependability", "The sandboxed preload exposes a limited IPC surface. Electron main validates values and commits each result with any milestone awards in SQLite. Backup restore verifies the version and references before replacing the database records."),
-            ("Verification", "Lint, strict TypeScript, content validation, a production build, 20 automated checks and two Windows Playwright scenarios passed. The unsigned NSIS installer completed offline Dari practice, font loading, local SQLite save, backup, restore, relaunch and uninstall on Windows 11."),
+            ("Audio and targeted review", "Three original Web Audio cues work offline. Volume, mute and individual cues are profile preferences. The Results review uses recent substitutions or sufficiently sampled slow keys and follows the drill with a fresh example."),
+            ("Verification", "Windows verification covers native typing controls, multilingual input, audio analyser output, course navigation and backup. The test report records counts, environment and installation evidence."),
             ("Limits and academic basis", "Native review, physical keyboards, Windows 10 and independent acceptance need separate evidence. The engineering approach applies Ian Sommerville’s Software Engineering, 10th edition, to the project’s requirements, development and verification."),
         ],
     ),
@@ -70,7 +70,7 @@ def write_docx(path, pages, screenshots):
     title = document.add_paragraph(style="Title")
     title_run = title.add_run(TITLE)
     title_run.font.color.rgb = RGBColor.from_string("000000")
-    document.add_paragraph("Version 1.0.0 software engineering report", "Subtitle")
+    document.add_paragraph("Version 1.1.0 software engineering report", "Subtitle")
     document.add_paragraph(AUTHOR)
     for index, (title, sections) in enumerate(pages):
         if index:
@@ -99,7 +99,7 @@ def write_pdf(path, pages, screenshots):
     caption = ParagraphStyle("caption", parent=body, fontSize=9, leading=12)
     document = SimpleDocTemplate(str(path), pagesize=(612, 792), leftMargin=59, rightMargin=59,
         topMargin=51, bottomMargin=46, title=TITLE, author="Baryalai Khushal")
-    flow = [Paragraph(TITLE, title), Paragraph("Version 1.0.0 software engineering report", body), Paragraph(AUTHOR, body)]
+    flow = [Paragraph(TITLE, title), Paragraph("Version 1.1.0 software engineering report", body), Paragraph(AUTHOR, body)]
     for index, (section, items) in enumerate(pages):
         if index:
             flow.append(PageBreak())
@@ -120,20 +120,24 @@ def write_pdf(path, pages, screenshots):
     def page_number(canvas, document):
         canvas.setFont("Helvetica", 9)
         canvas.setFillColor(dark)
-        canvas.drawString(59, 28, "Tori 1.0.0")
+        canvas.drawString(59, 28, "Tori 1.1.0")
         canvas.drawRightString(553, 28, str(document.page))
     document.build(flow, onFirstPage=page_number, onLaterPages=page_number)
 
 if __name__ == "__main__":
     parser = ArgumentParser()
     parser.add_argument("--upgrade-passed", action="store_true")
+    parser.add_argument("--test-summary", default="")
     options = parser.parse_args()
     if options.upgrade_passed:
         label, summary = PAGES[1][1][3]
-        PAGES[1][1][3] = (label, summary + " A labeled upgrade fixture retained its profile and lesson mastery after installing 1.0.0.")
+        PAGES[1][1][3] = (label, summary + " A genuine 1.0.0 installer fixture retained saved profiles, mastery, text, settings, history and milestones after upgrading to 1.1.0.")
+    if options.test_summary:
+        label, summary = PAGES[1][1][3]
+        PAGES[1][1][3] = (label, summary + " " + options.test_summary)
     screenshots = [(path, description) for filename, description in [
-        ("home.png", "Home with the first-lesson action on the Windows verification build."),
-        ("dari-practice.png", "Dari course exercise with RTL text and an English interface."),
+        ("english-error.png", "English correction-required practice with the actual wrong glyph and its target word marked."),
+        ("dari-error-contrast.png", "Dari free practice with a word error in the high-contrast appearance."),
     ] if (path := find_screenshot(filename))]
     OUTPUT.mkdir(parents=True, exist_ok=True)
     write_docx(OUTPUT / "Tori-project-report.docx", PAGES, screenshots)

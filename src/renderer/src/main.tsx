@@ -10,11 +10,13 @@ import './style.css'
 
 import { defaults, type CustomText, type Desktop, type Preferences, type ProfileData, type Result, type Snapshot } from '../../shared/contracts'
 import { course, direction } from '../../shared/course'
+import { mastery } from '../../shared/progress'
 import { languageNames, passages, type Language } from '../../shared/passages'
 import { TypingSession } from '../../shared/typing'
-import { drill, fromPassage, type Exercise } from './drills'
+import { drill, fromPassage, targetedDrill, type Exercise } from './drills'
 import { IssueReport } from './Modal'
 import { Practice } from './Practice'
+import { unlockAudio } from './sound'
 import { asLesson, Courses, emptyData, Help, Home, Library, PracticeSetup, Progress, Results, Settings, Setup } from './views'
 
 declare global {
@@ -30,6 +32,8 @@ function App() {
   const [snapshot, setSnapshot] = useState<Snapshot>({ profiles: [], activeId: null })
   const [ready, setReady] = useState(false)
   const [guest, setGuest] = useState<Preferences>(defaults)
+  const [setupPreferences, setSetupPreferences] = useState<Preferences>(defaults)
+  const [courseUnit, setCourseUnit] = useState<number>()
   const [data, setData] = useState<ProfileData>(emptyData)
   const [guestData, setGuestData] = useState<ProfileData>(emptyData)
   const [page, setPage] = useState<Page>('home')
@@ -40,6 +44,7 @@ function App() {
   const [message, setMessage] = useState('')
   const profile = snapshot.profiles.find(item => item.id === snapshot.activeId)
   const prefs = profile?.preferences ?? guest
+  const displayPreferences = page === 'setup' ? setupPreferences : prefs
   const activeData = profile ? data : guestData
   const focus = useRef<HTMLElement>(null)
   const selectedProfile = useRef<string | null>(null)
@@ -70,10 +75,10 @@ function App() {
   }, [snapshot.activeId])
 
   useEffect(() => {
-    document.documentElement.lang = prefs.interface
-    document.documentElement.dir = direction(prefs.interface)
-    void i18n.changeLanguage(prefs.interface)
-  }, [i18n, prefs.interface])
+    document.documentElement.lang = displayPreferences.interface
+    document.documentElement.dir = direction(displayPreferences.interface)
+    void i18n.changeLanguage(displayPreferences.interface)
+  }, [i18n, displayPreferences.interface])
 
   useEffect(() => {
     if (page !== 'typing') focus.current?.focus()
@@ -82,6 +87,7 @@ function App() {
   function go(value: Page) {
     setMessage('')
     setIssue(false)
+    if (value === 'courses') setCourseUnit(undefined)
     setPage(value)
   }
 
@@ -104,7 +110,7 @@ function App() {
   }
 
   function create(name: string) {
-    void window.tori.create(name, { ...prefs, stats: false, favorites: [] }).then(created => {
+    void window.tori.create(name, setupPreferences).then(created => {
       setData(emptyData)
       setSnapshot(previous => ({ profiles: [...previous.profiles, created], activeId: created.id }))
       localStorage.setItem('tori.setup', '1')
@@ -114,7 +120,8 @@ function App() {
 
   function start(exercise: Exercise) {
     try {
-      const engine = new TypingSession(exercise.text, exercise.mode, exercise.end, exercise.repeat)
+      if (prefs.sound) unlockAudio()
+      const engine = new TypingSession(exercise.text, exercise.mode, exercise.end, exercise.repeat, exercise.correction)
       setRun({ id: crypto.randomUUID(), exercise, engine, profileId: profile?.id ?? null })
       go('typing')
     } catch (error) { fail(error) }
@@ -150,20 +157,20 @@ function App() {
   function targeted(practice = prefs.practice) {
     const results = result?.profileId === (profile?.id ?? null)
       ? [result, ...activeData.results.filter(value => value.id !== result.id)] : activeData.results
-    start(drill(practice, 'difficult', 'beginner', '', { kind: 'characters', value: 36 }, 'guided', results))
+    start(targetedDrill(practice, results))
   }
 
   function another() {
     if (!run) return
     const { exercise } = run
     if (exercise.material && exercise.material !== 'custom' && exercise.generation) {
-      start(drill(exercise.language, exercise.material, exercise.generation.difficulty, exercise.generation.selection,
-        exercise.end, exercise.mode, activeData.results))
+      start({ ...drill(exercise.language, exercise.material, exercise.generation.difficulty, exercise.generation.selection,
+        exercise.end, exercise.mode, activeData.results), correction: exercise.correction })
     } else if (exercise.source === 'passage') {
       const current = passages.find(passage => passage.id === exercise.id)
       if (!current) { go('library'); return }
       const comparable = passages.filter(passage => passage.language === current.language && passage.difficulty === current.difficulty)
-      start(fromPassage(comparable[(comparable.indexOf(current) + 1) % comparable.length], exercise.mode))
+      start({ ...fromPassage(comparable[(comparable.indexOf(current) + 1) % comparable.length], exercise.mode), correction: exercise.correction })
     } else if (exercise.source === 'lesson') {
       const lessons = course(exercise.language)
       const index = lessons.findIndex(lesson => lesson.id === exercise.id)
@@ -171,8 +178,21 @@ function App() {
     } else go('practice')
   }
 
+  const exercise = run?.exercise
+  const finishedLesson = exercise?.source === 'lesson' && result && mastery(result)
+  const nextLesson = exercise && finishedLesson && course(exercise.language).find((_, index, lessons) =>
+    index > 0 && lessons[index - 1].id === exercise.id)
+  const nextExercise = exercise?.next ?? (nextLesson ? asLesson(nextLesson) : undefined)
+  const placement = result?.contentId === 'placement' ? {
+    unit: (result.accuracy ?? 0) < 80 ? 1 : (result.accuracy ?? 0) < 95 ? 2 : (result.wpm ?? 0) < 25 ? 3 : 5,
+    open() {
+      go('courses')
+      setCourseUnit(this.unit)
+    }
+  } : undefined
+
   const openSettings = page !== 'setup'
-  return <div className="app-shell" data-theme={prefs.theme}>
+  return <div className="app-shell" data-theme={displayPreferences.theme}>
     <aside>
       <div className="brand"><div className="mark" aria-hidden="true">T</div><div><strong>Tori</strong><span lang="ps-AF">توري</span></div></div>
       {openSettings && <nav aria-label={t('home')}>{navigation.map(([key, icon]) =>
@@ -188,10 +208,11 @@ function App() {
         {message && <div className="banner" role="status"><span>{message}</span><button aria-label={t('close')} onClick={() => setMessage('')}>×</button></div>}
         {!ready && <p role="status">{t('loading')}</p>}
         {ready && <>
-          {page === 'setup' && <Setup prefs={prefs} change={update} create={create} guest={() => { localStorage.setItem('tori.setup', '1'); select(null) }} />}
+          {page === 'setup' && <Setup prefs={setupPreferences} change={changes => setSetupPreferences(value => ({ ...value, ...changes }))}
+            create={create} guest={() => { setGuest(setupPreferences); localStorage.setItem('tori.setup', '1'); select(null) }} />}
           {page === 'home' && <Home prefs={prefs} data={activeData} start={start} quick={() => start(drill(prefs.practice, 'words',
             'beginner', '', { kind: 'time', value: 60 }, 'scored', activeData.results))} targeted={() => targeted()} />}
-          {page === 'courses' && <Courses language={prefs.practice} change={language} results={activeData.results} start={start} />}
+          {page === 'courses' && <Courses language={prefs.practice} change={language} results={activeData.results} start={start} initialUnit={courseUnit} />}
           {page === 'practice' && <PracticeSetup language={prefs.practice} change={language} results={activeData.results} start={start} />}
           {page === 'typing' && run && <Practice key={run.id} exercise={run.exercise} engine={run.engine} preferences={prefs}
             profileId={run.profileId} update={update} done={done} restart={() => start(run.exercise)} report={() => {
@@ -200,13 +221,17 @@ function App() {
           {page === 'typing' && run && issue && <IssueReport exercise={run.exercise} close={() => setIssue(false)} />}
           {page === 'results' && run && result && <Results result={result} first={() => start(run.exercise)} another={another}
             saved={saved} save={() => saveResult(result)} targeted={() => targeted(result.language)} name={profile?.name ?? ''}
-            next={run.exercise.next ? () => start(run.exercise.next!) : undefined} />}
+            next={nextExercise ? () => start(nextExercise) : undefined} nextLabel={run.exercise.nextLabel}
+            checkpoint={Boolean(run.exercise.checkpoint)} placement={placement} />}
           {page === 'library' && <Library key={prefs.practice} language={prefs.practice} change={language} profile={profile} data={activeData}
             start={start} save={saveText} importText={() => window.tori.importText().catch(error => { fail(error); return null })}
             favorites={prefs.favorites} toggleFavorite={id => update({ favorites: prefs.favorites.includes(id) ? prefs.favorites.filter(value => value !== id) : [...prefs.favorites, id] })} />}
           {page === 'progress' && <Progress language={prefs.practice} change={language} data={activeData} />}
           {page === 'settings' && <Settings prefs={prefs} profile={profile} profiles={snapshot.profiles} update={update}
-            select={select} newProfile={() => go('setup')} remove={() => {
+            select={select} newProfile={() => {
+              setSetupPreferences({ ...defaults, interface: prefs.interface, practice: prefs.practice })
+              go('setup')
+            }} remove={() => {
               if (!profile) return
               const id = profile.id
               void window.tori.deleteProfile(id).then(() => {
