@@ -1,0 +1,31 @@
+{
+  "light": {
+    "scale": 1.25,
+    "drag": 2,
+    "minimize": 8,
+    "maximize": 9,
+    "close": 20
+  },
+  "dark": {
+    "scale": 1.25,
+    "drag": 2,
+    "minimize": 8,
+    "maximize": 9,
+    "close": 20
+  },
+  "rtl": {
+    "scale": 1.25,
+    "drag": 2,
+    "minimize": 8,
+    "maximize": 9,
+    "close": 20
+  },
+  "doubleClickMaximized": true,
+  "doubleClickRestored": true,
+  "nativeMinimized": true,
+  "dragged": false,
+  "snapped": true,
+  "thumbDragged": true,
+  "rtlPlacementRetained": true,
+  "nativeClosedDuringTyping": true
+}

@@ -99,7 +99,7 @@ try {
           assert.equal(loaded.preferences.completionSound, false)
           assert.equal(loaded.preferences.keySound, false)
         }
-        if (to === '1.2.0') assert.deepEqual(loaded.preferences.resumeLessons, {})
+        if (to.startsWith('1.2.')) assert.deepEqual(loaded.preferences.resumeLessons, profile.preferences.resumeLessons ?? {})
         const records = await page.evaluate(id => globalThis.window.tori.data(id), profile.id)
         const own = values => values.filter(value => value.profileId === profile.id)
         assert.deepEqual(records.results, own(seeded.results).reverse())
@@ -112,7 +112,7 @@ try {
     await page.getByRole('button', { name: 'Settings' }).click()
     await page.getByLabel('Local profile').selectOption(primary.id)
     await page.getByRole('heading', { name: 'Home', exact: true }).waitFor()
-    if (to === '1.2.0') {
+    if (to.startsWith('1.2.')) {
       assert.equal(await page.getByLabel('Local profile').inputValue(), primary.id)
     } else await page.locator('.sidebar-profile').getByText('Fixture English', { exact: true }).waitFor()
     await page.getByRole('button', { name: 'Courses', exact: true }).click()

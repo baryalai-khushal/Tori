@@ -22,16 +22,25 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: Tori-desktop-failure
+          path: |
+            test-results/desktop/**/trace.zip
+            test-results/desktop/**/error-context.md
+          if-no-files-found: ignore
       - run: npm run package:win
       - shell: pwsh
         run: |
           $version = node -p "require('./package.json').version"
-          $installer = Get-Item "release/Tori-$version-Windows-x64.exe"
+          Copy-Item "release/Tori-$version-Windows-x64.exe" 'release/Tori-Windows-x64-Setup.exe'
+          $installer = Get-Item 'release/Tori-Windows-x64-Setup.exe'
           $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $installer.FullName).Hash.ToLowerInvariant()
           Set-Content -Encoding ascii release/SHA256SUMS.txt "$hash  $($installer.Name)"
       - uses: actions/upload-artifact@v4
         with:
           name: Tori-Windows-x64
           path: |
-            release/Tori-*-Windows-x64.exe
+            release/Tori-Windows-x64-Setup.exe
             release/SHA256SUMS.txt

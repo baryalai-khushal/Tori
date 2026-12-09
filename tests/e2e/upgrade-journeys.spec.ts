@@ -194,9 +194,10 @@ test('sound previews reach a real Web Audio analyser, error suppresses click and
       AudioNode.prototype.connect = function (this: AudioNode, destination: AudioNode, output?: number, input?: number) {
         if (destination instanceof AudioDestinationNode) {
           const analyser = this.context.createAnalyser()
-          analyser.fftSize = 128
+          // Retain a short cue across the coarser timer ticks on Windows CI.
+          analyser.fftSize = 4096
           connect.call(this, analyser)
-          const samples = new Float32Array(128)
+          const samples = new Float32Array(analyser.fftSize)
           const tick = window.setInterval(() => {
             analyser.getFloatTimeDomainData(samples)
             if (samples.some(sample => Math.abs(sample) > 0.00002)) {
@@ -204,8 +205,8 @@ test('sound previews reach a real Web Audio analyser, error suppresses click and
               window.clearInterval(tick)
               this.disconnect(analyser)
             }
-          }, 3)
-          window.setTimeout(() => window.clearInterval(tick), 260)
+          }, 10)
+          window.setTimeout(() => window.clearInterval(tick), 800)
         }
         return connect.call(this, destination, output, input)
       } as typeof AudioNode.prototype.connect

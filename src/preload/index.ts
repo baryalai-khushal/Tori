@@ -17,6 +17,7 @@ const api: Desktop = {
   exportCard: png => invoke('exportCard', png),
   copy: text => invoke('copy', text),
   fullscreen: () => invoke('fullscreen'),
+  windowTheme: value => invoke('windowTheme', value),
   onSuspend: callback => {
     const listener = () => callback()
     ipcRenderer.on('tori:suspend', listener)

@@ -1,0 +1,23 @@
+name: Bug report
+description: Report a problem in the Windows app or installer.
+body:
+  - type: input
+    id: environment
+    attributes:
+      label: Tori version and Windows version
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the interface and practice languages when relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What happened and what did you expect?
+      description: Use a disposable profile if you attach screenshots. Omit backups and profile databases.
+    validations:
+      required: true

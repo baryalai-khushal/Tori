@@ -70,6 +70,7 @@ export interface Desktop {
   exportCard(png: Uint8Array): Promise<Operation>
   copy(text: string): Promise<void>
   fullscreen(): Promise<void>
+  windowTheme(value: Preferences['theme']): Promise<void>
   onSuspend(callback: () => void): () => void
 }
 

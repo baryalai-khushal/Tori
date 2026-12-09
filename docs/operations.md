@@ -31,7 +31,7 @@ npm.cmd run package:win
 
 The lockfile install uses the bundled better-sqlite3 N-API prebuild. The explicit Electron installer downloads Electron without invoking npm's implicit native build hook. The builder targets NSIS and writes to `release`. CI uses the same command path. In a write-restricted workspace, set `electron_config_cache`, `ELECTRON_CACHE`, `ELECTRON_BUILDER_CACHE` and npm cache to workspace-local folders. Runtime normally stores `tori.sqlite` under Electron's per-user data directory. Tests set `TORI_DATA_DIRECTORY` to a disposable fixture.
 
-Run `scripts/verify-upgrade.ps1 -FromVersion 1.1.0 -ToVersion 1.2.0 -DesktopJourneys` from a clean Windows account to verify the genuine upgrade and the installed UI. Place both versioned installers under `release`. The script refuses to replace an existing Tori installation and overrides the data directory to protect real learner data.
+Run `scripts/verify-upgrade.ps1 -FromVersion 1.2.0 -ToVersion 1.2.1 -DesktopJourneys` from a clean Windows account to verify the genuine upgrade and the installed UI. Place both versioned installers under `release`. The script refuses to replace an existing Tori installation and overrides the data directory for the test.
 
 The engineering report builder uses the 1.1 screenshots under `docs/teacher/evidence`. The 1.2 teacher deck uses the installed screenshots in `docs/design-evidence/after`. Run `scripts/build-teacher-presentation.ps1` on Windows with PowerPoint available and pass the observed test outcomes with `-DesktopEvidence` and `-PackageEvidence`.
 

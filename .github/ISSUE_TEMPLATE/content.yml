@@ -1,0 +1,23 @@
+name: Language or content correction
+description: Suggest a spelling, translation, or keyboard mapping correction.
+body:
+  - type: input
+    id: language
+    attributes:
+      label: Language and lesson or passage ID
+    validations:
+      required: true
+  - type: textarea
+    id: excerpt
+    attributes:
+      label: Current text or key mapping
+      description: Use Report a text issue in Tori to copy the passage ID and excerpt.
+    validations:
+      required: true
+  - type: textarea
+    id: proposed
+    attributes:
+      label: Proposed correction
+      description: Include the expected character, spelling, or regional variant.
+    validations:
+      required: true

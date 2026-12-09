@@ -1,13 +1,16 @@
-import { app, BrowserWindow, clipboard, dialog, ipcMain, powerMonitor } from 'electron'
+import { app, BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, powerMonitor } from 'electron'
 import { randomUUID } from 'node:crypto'
 import { readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import { z } from 'zod'
-import { backupSchema, idSchema, preferencesSchema, resultSchema, textSchema } from '../shared/contracts'
+import { backupSchema, idSchema, preferencesSchema, resultSchema, textSchema, type Preferences } from '../shared/contracts'
 import { ToriStore } from './store'
 
 let mainWindow: BrowserWindow | undefined
 let store: ToriStore | undefined
+let windowTheme: Preferences['theme'] = 'system'
+const windowsCaption = process.platform === 'win32'
+const captionHeight = 36
 const devUrl = process.env.ELECTRON_RENDERER_URL
 if (process.env.TORI_DATA_DIRECTORY) app.setPath('userData', process.env.TORI_DATA_DIRECTORY)
 
@@ -83,11 +86,35 @@ function register(database: ToriStore) {
   })
   handle('copy', (_, value) => clipboard.writeText(z.string().min(1).max(65_000).parse(value)))
   handle('fullscreen', window => window.setFullScreen(!window.isFullScreen()))
+  handle('windowTheme', (_, value) => {
+    windowTheme = preferencesSchema.shape.theme.parse(value)
+    nativeTheme.themeSource = windowTheme === 'contrast' ? 'dark' : windowTheme
+    updateCaption()
+  })
+}
+
+function captionColors() {
+  if (windowTheme === 'contrast' || nativeTheme.shouldUseHighContrastColors) {
+    return nativeTheme.shouldUseDarkColors
+      ? { color: '#000000', symbolColor: '#FFFFFF' }
+      : { color: '#FFFFFF', symbolColor: '#000000' }
+  }
+  return nativeTheme.shouldUseDarkColors
+    ? { color: '#20262B', symbolColor: '#EEF1F1' }
+    : { color: '#FFFFFF', symbolColor: '#222824' }
+}
+
+function updateCaption() {
+  if (windowsCaption) mainWindow?.setTitleBarOverlay({ ...captionColors(), height: captionHeight })
 }
 
 function openWindow() {
+  const snapshot = store?.snapshot()
+  windowTheme = snapshot?.profiles.find(profile => profile.id === snapshot.activeId)?.preferences.theme ?? 'system'
+  nativeTheme.themeSource = windowTheme === 'contrast' ? 'dark' : windowTheme
   const window = new BrowserWindow({ width: 1240, height: 830, minWidth: 820, minHeight: 580,
-    title: 'Tori | توري', backgroundColor: '#111c18', autoHideMenuBar: true,
+    title: 'Tori | توري', backgroundColor: captionColors().color, autoHideMenuBar: true,
+    ...(windowsCaption ? { titleBarStyle: 'hidden' as const, titleBarOverlay: { ...captionColors(), height: captionHeight } } : {}),
     webPreferences: { preload: join(__dirname, '../preload/index.js'), sandbox: true,
       contextIsolation: true, nodeIntegration: false, spellcheck: false } })
   mainWindow = window
@@ -108,6 +135,7 @@ void app.whenReady().then(() => {
   store = new ToriStore(join(app.getPath('userData'), 'tori.sqlite'))
   register(store)
   openWindow()
+  nativeTheme.on('updated', updateCaption)
   powerMonitor.on('suspend', () => mainWindow?.webContents.send('tori:suspend'))
   app.on('activate', () => { if (!mainWindow) openWindow() })
 }).catch((error: unknown) => {

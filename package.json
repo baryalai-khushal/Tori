@@ -1,9 +1,10 @@
 {
   "name": "tori-typing-tutor",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "description": "An offline typing tutor for English, Pashto, and Dari",
   "author": "Infinya",
+  "license": "MIT",
   "main": "out/main/index.js",
   "scripts": {
     "dev": "electron-vite dev",
@@ -52,7 +53,7 @@
     "directories": { "output": "release" },
     "electronDist": "node_modules/electron/dist",
     "npmRebuild": false,
-    "files": ["out/**/*", "package.json", "docs/third-party-notices.md", "build/THIRD-PARTY-LICENSES.txt"],
+    "files": ["out/**/*", "package.json", "LICENSE", "docs/third-party-notices.md", "build/THIRD-PARTY-LICENSES.txt"],
     "win": { "target": "nsis", "icon": "build/icon.ico", "signExecutable": false },
     "nsis": { "oneClick": false, "perMachine": false, "allowToChangeInstallationDirectory": true, "deleteAppDataOnUninstall": false }
   }

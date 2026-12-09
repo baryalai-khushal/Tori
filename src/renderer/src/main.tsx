@@ -26,6 +26,7 @@ const navigation = [['home', '\uE80F'], ['courses', '\uE8A5'], ['practice', '\uE
   ['settings', '\uE713'], ['help', '\uE897']] as const
 type Page = typeof navigation[number][0] | 'setup' | 'typing' | 'results'
 type Run = { id: string; exercise: Exercise; engine: TypingSession; profileId: string | null }
+const overlay = (navigator as Navigator & { windowControlsOverlay?: EventTarget & { visible: boolean } }).windowControlsOverlay
 
 function App() {
   const { t, i18n } = useTranslation()
@@ -42,6 +43,7 @@ function App() {
   const [saved, setSaved] = useState(true)
   const [issue, setIssue] = useState(false)
   const [message, setMessage] = useState('')
+  const [captionVisible, setCaptionVisible] = useState(Boolean(overlay?.visible))
   const profile = snapshot.profiles.find(item => item.id === snapshot.activeId)
   const prefs = profile?.preferences ?? guest
   const displayPreferences = page === 'setup' ? setupPreferences : prefs
@@ -81,12 +83,26 @@ function App() {
   }, [i18n, displayPreferences.interface])
 
   useEffect(() => {
-    if (page !== 'typing') focus.current?.focus()
+    if (page !== 'typing') focus.current?.focus({ preventScroll: true })
   }, [page])
+
+  useEffect(() => {
+    if (!overlay) return
+    const synchronize = () => setCaptionVisible(overlay.visible)
+    overlay.addEventListener('geometrychange', synchronize)
+    synchronize()
+    return () => overlay.removeEventListener('geometrychange', synchronize)
+  }, [])
+
+  useEffect(() => {
+    if (ready) void window.tori.windowTheme(displayPreferences.theme).catch(fail)
+  }, [ready, displayPreferences.theme])
 
   function go(value: Page) {
     setMessage('')
     setIssue(false)
+    focus.current?.scrollTo(0, 0)
+    focus.current?.parentElement?.scrollTo(0, 0)
     if (value === 'courses' && (page === 'typing' || page === 'results') && run?.exercise.source === 'lesson' &&
       run.exercise.language === prefs.practice && run.profileId === (profile?.id ?? null)) {
       setCourseUnit(course(prefs.practice).find(lesson => lesson.id === run.exercise.id)?.unit)
@@ -201,6 +217,9 @@ function App() {
 
   const openSettings = page !== 'setup'
   return <div className="app-shell" data-theme={displayPreferences.theme}>
+    {captionVisible && <div className="window-titlebar" dir="ltr" aria-hidden="true">
+      <div className="window-drag-area">Tori <span>|</span> <bdi lang="ps-AF">توري</bdi></div>
+    </div>}
     <aside>
       <div className="brand" dir="ltr"><strong>Tori</strong><span aria-hidden="true">|</span><bdi lang="ps-AF">توري</bdi></div>
       {openSettings && <nav aria-label={t('navigation')}>{navigation.map(([key, icon]) => {

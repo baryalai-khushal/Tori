@@ -1,5 +1,11 @@
 # Tori release notes
 
+## 1.2.1
+
+The desktop window adds a theme-matched title strip with Electron’s native Windows caption controls. The course list, library, settings, and progress use one desktop content scroller. Long passages and dialogs keep their own scroll areas, with neutral thumbs and Windows defaults in forced-colors mode.
+
+This is the first public installer release. It includes the MIT license, Pashto and Dari quick-start guides, and contribution and issue-reporting instructions. The Windows x64 installer is unsigned.
+
 ## 1.2.0
 
 Home shows the next lesson, or the exact unfinished lesson saved for this profile and practice language. Courses adds a readable unit outline. The live screen puts speed and active time above the passage and offers Focus mode. Results foregrounds speed and accuracy and proposes a concrete follow-up drill. Settings groups language, reading, sound and profile tasks and previews the learner’s text size. The anonymous PNG export uses the updated Tori design.
