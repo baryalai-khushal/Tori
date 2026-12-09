@@ -23,7 +23,7 @@
   "doubleClickMaximized": true,
   "doubleClickRestored": true,
   "nativeMinimized": true,
-  "dragged": false,
+  "dragged": true,
   "snapped": true,
   "thumbDragged": true,
   "rtlPlacementRetained": true,
