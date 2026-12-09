@@ -95,3 +95,11 @@ Run `tests/e2e/upgrade-journeys.spec.ts` against the installed Windows build. Us
 | Word policy and native editing | An incorrect final word does not finish until corrected. A selection can be replaced, a held Backspace crosses word boundaries, and extra or missing characters do not mark correctly aligned later words. |
 | Offline sound | The analyser receives non-silent output from previews and an enabled error. A wrong commit emits an error without a click. Muting suppresses output and persists after relaunch. |
 | Courses and upgrade | Navigate six units in each language, complete a lesson and checkpoint and relaunch. Upgrade genuine disposable 1.0 data and verify preferences, history, mastery, custom text, a milestone and backup restore. |
+
+## Tori 1.2 interface acceptance
+
+| Test | Procedure and expected result |
+| --- | --- |
+| AT-UX-01 Lesson and test discovery | With the keyboard, start the first Pashto lesson and find the marked key. Open a later Dari lesson from the unit outline, relaunch and continue it from Home. Return to its unit from practice. Launch Quick test from Home and verify that the one-minute timer waits for the first keystroke. |
+| AT-UX-02 Practice and results | Enter `ش` for `ښ` in `ښه ورځ`. Check the underline and expected/entered cue, then repair with native Backspace. Confirm the text remains joined and that the finished result retains the attempt. Follow the session’s mistake drill. Toggle focus mode, pause and resume, and export the default anonymous PNG. |
+| AT-UX-03 Access and rendering | Run off-network in Windows. Capture all three scripts in light and dark, both mixed interface/practice directions, and the half-space and mixed PDF/date fixture. Check focus restoration on Esc, the target key and upcoming text contrast, and the fit at 200% zoom with forced colors. Record the actual Windows display scale and client area. |

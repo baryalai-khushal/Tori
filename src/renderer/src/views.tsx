@@ -1,12 +1,12 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { calibration, course, direction, layoutNames, longestWords, rowKeys, unitKeys } from '../../shared/course'
+import { calibration, course, direction, keyFor, layoutNames, longestWords, rowKeys, unitKeys } from '../../shared/course'
 import { languageNames, languages, passages, type Difficulty, type Language } from '../../shared/passages'
 import { localDate, type CustomText, type Preferences, type Profile, type ProfileData, type Result } from '../../shared/contracts'
 import { bests, mastery, milestonesFor } from '../../shared/progress'
 import type { Correction, End, Mode } from '../../shared/typing'
-import { correctionLabels, displayNumber, displayTime, drill, frequentMistakes, fromPassage, materials, type Exercise, type Material } from './drills'
-import { IssueReport, ResultCard } from './Modal'
+import { correctionLabels, displayNumber, displayTime, drill, frequentMistakes, fromPassage, materials, targetedDrill, type Exercise, type Material } from './drills'
+import { IssueReport, Modal, ResultCard } from './Modal'
 import { cueKeys, playCue, silenceCue } from './sound'
 import { version } from '../../../package.json'
 
@@ -88,7 +88,8 @@ export function Home({ prefs, data, start, quick, targeted }: { prefs: Preferenc
   const sessions = data.results.filter(result => result.language === language)
   const lessons = course(language)
   const completed = new Set(sessions.filter(mastery).map(result => result.contentId))
-  const next = lessons.find(lesson => !completed.has(lesson.id)) ?? lessons[0]
+  const resume = lessons.find(lesson => lesson.id === prefs.resumeLessons[language])
+  const next = resume ?? lessons.find(lesson => !completed.has(lesson.id)) ?? lessons[0]
   const today = sessions.filter(result => result.date === localDate()).reduce((total, result) => total + result.time, 0)
   const review = () => {
     const exercise = frequentMistakes(sessions, language).length ? drill(language, 'difficult', 'beginner', '', { kind: 'characters', value: 25 }, 'guided', sessions)
@@ -96,29 +97,28 @@ export function Home({ prefs, data, start, quick, targeted }: { prefs: Preferenc
     start({ ...exercise, next: asLesson(next) })
   }
   return <View title={t('home')}>
-    <div className="hero panel">
-      <div><div className="hero-language" dir={direction(language)}>{languageNames[language]}</div><h2>{t('homeTitle')}</h2>
-        <p>{t('lesson')} {lessons.indexOf(next) + 1} · {t(next.stage)}</p>
-        <button className="primary" onClick={() => start(asLesson(next))}>{t(completed.size ? 'continue' : 'firstLesson')}</button></div>
-      <div className="hero-keys" aria-hidden="true">{Array.from(calibration(language)).slice(0, 4).map((value, index) => <kbd key={index}>{value}</kbd>)}</div>
+    <div className="panel home-lesson">
+      <p className="muted"><bdi lang={language}>{languageNames[language]}</bdi> · {t(unitKeys[next.unit - 1])}</p>
+      <h2>{t(next.stage)}</h2>
+      <p>{t(next.objective)}</p>
+      <button className="primary" onClick={() => start(asLesson(next))}>{t(resume || completed.size ? 'continueLesson' : 'firstLesson')}</button>
     </div>
     <div className="action-grid">
       <button className="action-card" onClick={quick}>{t('quick')}<span>60 {t('seconds').toLowerCase()}</span></button>
-      <button className="action-card" onClick={targeted}>{t('mistakes')}<span>{frequentMistakes(sessions, language).length || t('starterReason')}</span></button>
-      <button className="action-card" onClick={review}>{t('review')}<span>{displayTime(today)} / {prefs.dailyMinutes}:00</span></button>
+      <button className="action-card" onClick={targeted}>{t('mistakes')}<span>{t(frequentMistakes(sessions, language).length ? 'reviewRecent' : 'starterReason')}</span></button>
+      {sessions.length > 0 && <button className="action-card" onClick={review}>{t('review')}<span><bdi>{displayTime(today)} / {prefs.dailyMinutes}:00</bdi></span></button>}
     </div>
-    <h2>{t('recent')}</h2>
-    <History results={sessions.slice(0, 5)} />
+    {sessions.length > 0 && <><h2>{t('recent')}</h2><History results={sessions.slice(0, 5)} /></>}
   </View>
 }
 
-export function Courses({ language, change, results, start, initialUnit }: { language: Language; change(language: Language): void;
-  results: Result[]; start(exercise: Exercise): void; initialUnit?: number }) {
+export function Courses({ language, change, results, start, initialUnit, resumeId }: { language: Language; change(language: Language): void;
+  results: Result[]; start(exercise: Exercise): void; initialUnit?: number; resumeId?: string }) {
   const { t } = useTranslation()
   const [chosen, choose] = useState<number | undefined>(initialUnit)
   const completed = new Set(results.filter(mastery).map(result => result.contentId))
   const lessons = course(language)
-  const next = lessons.find(lesson => !completed.has(lesson.id)) ?? lessons[0]
+  const next = lessons.find(lesson => lesson.id === resumeId) ?? lessons.find(lesson => !completed.has(lesson.id)) ?? lessons[0]
   const unit = chosen ?? next.unit
   const items = lessons.filter(lesson => lesson.unit === unit)
   const done = items.filter(lesson => !lesson.checkpoint && completed.has(lesson.id)).length
@@ -127,20 +127,23 @@ export function Courses({ language, change, results, start, initialUnit }: { lan
     <div className="button-row"><button className="primary" onClick={() => start(asLesson(next))}>{t('continue')}</button>
       <button onClick={() => start({ ...fromPassage(placement, 'scored'), id: 'placement', source: 'drill', title: 'placement', correction: 'keep' })}>{t('placement')}</button></div>
     <p className="muted">{t('placementHelp')}</p>
-    <nav className="course-units" aria-label={t('courses')}>{unitKeys.map((key, index) => <button key={key}
-      aria-pressed={unit === index + 1} onClick={() => choose(index + 1)}>{index + 1} · {t(key)}</button>)}</nav>
-    <h2>{t(unitKeys[unit - 1])}</h2>
+    <div className="course-outline"><nav className="course-units" aria-label={t('units')}>{unitKeys.map((key, index) => <button key={key}
+      aria-pressed={unit === index + 1} onClick={() => choose(index + 1)}><bdi>{index + 1}</bdi> · {t(key)}
+      {next.unit === index + 1 && <span className="current-unit" aria-label={t('currentLesson')}>●</span>}</button>)}</nav>
+    <section><h2>{t(unitKeys[unit - 1])}</h2>
     <p>{t('unitProgress', { done, all: items.filter(item => !item.checkpoint).length })}</p>
     <div className="list">{items.map((lesson, index) => <article className="panel list-item" key={lesson.id}>
       <div><h2>{lesson.checkpoint ? t('checkpoint') + ' ' + lesson.checkpoint : t('lesson') + ' ' + (index + 1)}</h2>
-        <p className="lesson-objective">{t(lesson.objective)}</p>
+        <p className="lesson-objective">{t(lesson.stage)} · {t(lesson.objective)}</p>
         <p className="muted">{lesson.newKeys.length > 0 && <>{t('introduced')} <bdi>{lesson.newKeys.filter(key => key.trim()).slice(0, 20).join(' · ')}</bdi> · </>}
           {lesson.reviewKeys.length > 0 && <>{t('reviewed')} <bdi>{lesson.reviewKeys.slice(0, 12).join(' · ')}</bdi> · </>}
           {t('accuracy')} ≥ {lesson.accuracy}% {lesson.maxSeconds && <> · {t('timeGoal')} ≤ {lesson.maxSeconds} {t('seconds')}</>}
-          {completed.has(lesson.id) && ' · ' + t('completed')}</p>
+          </p>
+        <p className={lesson.id === next.id ? 'lesson-current' : completed.has(lesson.id) ? 'lesson-complete' : 'muted'}>
+          {t(lesson.id === next.id ? 'currentLesson' : completed.has(lesson.id) ? 'completed' : 'availableLesson')}</p>
       </div>
       <button onClick={() => start(asLesson(lesson))}>{t('start')}</button>
-    </article>)}</div>
+    </article>)}</div></section></div>
   </View>
 }
 
@@ -203,6 +206,7 @@ export function Library({ language, change, data, profile, start, save, importTe
 }) {
   const { t } = useTranslation()
   const [query, setQuery] = useState('')
+  const search = useRef<HTMLInputElement>(null)
   const [filter, setFilter] = useState('all')
   const [title, setTitle] = useState('')
   const [text, setText] = useState('')
@@ -217,7 +221,7 @@ export function Library({ language, change, data, profile, start, save, importTe
   const notebook = hard.length ? longestWords(selected.map(item => item.text).join(' ')).filter(word => hard.some(letter => word.includes(letter))).slice(0, 20) : []
   return <View title={t('library')} actions={<LanguageSelect value={language} change={change} />}>
     <div className="button-row">
-      <label className="field"><span>{t('search')}</span><input value={query} onChange={event => setQuery(event.target.value)} /></label>
+      <label className="field"><span>{t('search')}</span><input ref={search} value={query} onChange={event => setQuery(event.target.value)} /></label>
       <label className="field"><span>{t('difficulty')}</span><select value={filter} onChange={event => setFilter(event.target.value)}>
         {['all', ...difficulties, 'favorites', 'custom'].map(item => <option key={item} value={item}>{t(item)}</option>)}</select></label>
     </div>
@@ -248,7 +252,8 @@ export function Library({ language, change, data, profile, start, save, importTe
       <div className="button-row"><button onClick={() => setPreview(item)}>{t('text')}</button><button onClick={() => start(item)}>{t('start')}</button>
         <button aria-pressed={favorites.includes(item.id)} onClick={() => toggleFavorite(item.id)}>{t('favorite')}</button></div>
     </article>)}</div>
-    {!shown.length && <p>{t('noTexts')}</p>}
+    {!shown.length && <div className="panel"><p>{t('noTexts')}</p>
+      <button onClick={() => { setQuery(''); setFilter('all'); search.current?.focus() }}>{t('clearFilters')}</button></div>}
     {report && <IssueReport exercise={report} close={() => setReport(undefined)} />}
   </View>
 }
@@ -257,8 +262,8 @@ export function History({ results }: { results: Result[] }) {
   const { t } = useTranslation()
   if (!results.length) return <p className="panel muted">{t('noSessions')}</p>
   return <div className="table-wrap"><table><thead><tr>{['date', 'mode', 'time', 'speed', 'accuracy'].map(key => <th key={key}>{t(key)}</th>)}</tr></thead>
-    <tbody>{results.map(result => <tr key={result.id}><td>{result.date}</td><td>{t(result.mode)}</td><td>{displayTime(result.time)}</td>
-      <td>{displayNumber(result.wpm)}</td><td>{displayNumber(result.accuracy, '%')}</td></tr>)}</tbody></table></div>
+    <tbody>{results.map(result => <tr key={result.id}><td><bdi>{result.date}</bdi></td><td>{t(result.mode)}</td><td><bdi>{displayTime(result.time)}</bdi></td>
+      <td><bdi>{displayNumber(result.wpm)}</bdi></td><td><bdi>{displayNumber(result.accuracy, '%')}</bdi></td></tr>)}</tbody></table></div>
 }
 
 export function Progress({ language, change, data }: { language: Language; change(language: Language): void; data: ProfileData }) {
@@ -266,7 +271,7 @@ export function Progress({ language, change, data }: { language: Language; chang
   const results = data.results.filter(result => result.language === language)
   const milestones = milestonesFor(results, language)
   const best = bests(results)
-  const trends = results.filter(result => result.wpm !== null).slice(0, 12).reverse()
+  const trends = results.filter(result => result.wpm !== null).slice(0, 8).reverse()
   const ceiling = Math.max(1, ...trends.map(result => result.wpm ?? 0))
   const strikes = frequentMistakes(results, language)
   return <View title={t('progress')} actions={<LanguageSelect value={language} change={change} />}>
@@ -278,9 +283,10 @@ export function Progress({ language, change, data }: { language: Language; chang
         item.id === 'accuracy-three' ? Math.min(3, milestones.passages) + ' / 3' : t('pending')}</dd></div>
     })}</dl>
     <h2>{t('trend')}</h2>
-    {trends.length ? <ol className="trend" aria-label={t('trend')}>{trends.map(result => <li key={result.id}>
-      <span>{displayNumber(result.wpm)}</span><div style={{ height: (result.wpm ?? 0) / ceiling * 90 + '%' }} title={result.date} />
-    </li>)}</ol> : <p className="muted">{t('noSessions')}</p>}
+    {trends.length > 1 ? <ol className="trend" aria-label={t('trend')}>{trends.map(result => <li key={result.id}>
+      <bdi>{displayNumber(result.wpm)} WPM</bdi><div aria-hidden="true" style={{ height: (result.wpm ?? 0) / ceiling * 70 + '%' }} />
+      <bdi>{result.date}</bdi>
+    </li>)}</ol> : <p className="muted">{t('trendNeedsTwo')}</p>}
     <h2>{t('heatmap')}</h2>
     {strikes.length ? <div className="heatmap">{strikes.slice(0, 40).map(([key, count]) => <span key={key}
       style={{ '--heat': Math.max(0.15, count / strikes[0][1]) } as React.CSSProperties}><bdi>{key === ' ' ? '␣' : key}</bdi> {count}</span>)}</div>
@@ -290,29 +296,52 @@ export function Progress({ language, change, data }: { language: Language; chang
   </View>
 }
 
-export function Results({ result, first, another, name, saved, save, targeted, next, nextLabel, checkpoint, placement }: {
-  result: Result; first(): void; another(): void; name: string; saved: boolean; save(): void; targeted(): void; next?: () => void;
+export function Results({ result, first, another, name, saved, save, startReview, next, nextLabel, checkpoint, placement }: {
+  result: Result; first(): void; another(): void; name: string; saved: boolean; save(): void; startReview(exercise: Exercise): void; next?: () => void;
   nextLabel?: string; checkpoint?: boolean; placement?: { unit: number; open(): void }
 }) {
   const { t } = useTranslation()
   const [card, setCard] = useState(false)
-  return <View title={t('results')} actions={<bdi>{languageNames[result.language]} · {result.date}</bdi>}>
+  const mistakes = [...result.mistakes].sort((a, b) => b.count - a.count)
+  const review = useMemo(() => targetedDrill(result.language, [result]), [result])
+  const advice = review.advice
+  const reviewKey = advice?.key === 'mistakeReason' ? String(advice.values.expected)
+    : advice?.key === 'slowReason' ? String(advice.values.key) : undefined
+  const entered = advice?.key === 'mistakeReason' ? String(advice.values.entered) : ''
+  const openReview = () => startReview(review)
+  const recommendation = placement ? { action: () => placement.open(), label: 'courses' }
+    : reviewKey ? { action: openReview, label: 'mistakes' }
+      : next ? { action: next, label: nextLabel ?? 'continue' }
+        : result.source === 'custom' ? { action: first, label: 'replay' }
+          : { action: another, label: 'another' }
+  return <View title={t('results')} actions={<p className="muted"><bdi lang={result.language}>{languageNames[result.language]}</bdi> · {t(result.mode)} · <bdi>{result.date}</bdi></p>}>
     <dl className="metric-grid results-grid">
-      {Object.entries({ speed: displayNumber(result.wpm), cpm: displayNumber(result.cpm), accuracy: displayNumber(result.accuracy, '%'),
-        time: displayTime(result.time), fixed: result.fixed, remaining: result.remaining }).map(([key, value]) =>
-        <div key={key}><dt>{t(key)}</dt><dd>{value}</dd></div>)}
+      {Object.entries({ speed: displayNumber(result.wpm), accuracy: displayNumber(result.accuracy, '%') }).map(([key, value]) =>
+        <div key={key}><dt>{t(key)}</dt><dd><bdi>{value}</bdi></dd></div>)}
     </dl>
     {!saved && <button onClick={save}>{t('saveResult')}</button>}
     {checkpoint && <p role="status">{t(mastery(result) ? 'checkpointPassed' : 'checkpointReview')}</p>}
-    {placement && <p>{t('placementResult', { unit: t(unitKeys[placement.unit - 1]) })} <button onClick={placement.open}>{t('courses')}</button></p>}
+    <section className="panel next-action">
+      <h2>{t('nextStep')}</h2>
+      <p className="muted"><bdi lang={result.language}>{languageNames[result.language]}</bdi> · {t(placement || next || reviewKey ? 'guided' : result.mode)}</p>
+      {placement && <p>{t('placementResult', { unit: t(unitKeys[placement.unit - 1]) })}</p>}
+      {reviewKey && !placement && <p>{t('reviewCharacter')} <bdi lang={result.language}>{reviewKey}</bdi>
+        {entered.trim() && keyFor(result.language, entered) && <> · <bdi lang={result.language}>{entered}</bdi></>}</p>}
+      <button className="primary" onClick={recommendation.action}>{t(recommendation.label)}</button>
+    </section>
     <div className="button-row">
-      {next && <button className="primary" onClick={next}>{t(nextLabel ?? 'continue')}</button>}
-      <button onClick={first}>{t('replay')}</button><button onClick={another}>{t('another')}</button>
-      <button onClick={targeted}>{t('mistakes')}</button>
-      <button className="primary" onClick={() => setCard(true)}>{t('card')}</button>
+      {next && recommendation.action !== next && <button onClick={next}>{t(nextLabel ?? 'continue')}</button>}
+      {recommendation.label !== 'replay' && <button onClick={first}>{t('replay')}</button>}
+      {recommendation.label !== 'another' && <button onClick={another}>{t('another')}</button>}
+      {recommendation.label !== 'mistakes' && <button onClick={openReview}>{t('mistakes')}</button>}
+      <button onClick={() => setCard(true)}>{t('card')}</button>
     </div>
+    <dl className="metric-grid detail">
+      {Object.entries({ cpm: displayNumber(result.cpm), time: displayTime(result.time), fixed: result.fixed, remaining: result.remaining }).map(([key, value]) =>
+        <div key={key}><dt>{t(key)}</dt><dd><bdi>{value}</bdi></dd></div>)}
+    </dl>
     {result.mistakes.length > 0 && <div className="panel"><h2>{t('heatmap')}</h2><div className="heatmap">
-      {[...result.mistakes].sort((a, b) => b.count - a.count).slice(0, 12).map(item => <span
+      {mistakes.slice(0, 12).map(item => <span
         key={JSON.stringify([item.expected, item.entered, item.word])}><bdi>{item.entered} → {item.expected}</bdi> × {item.count}</span>)}
     </div></div>}
     {card && <ResultCard result={result} name={name} close={() => setCard(false)} />}
@@ -324,25 +353,38 @@ export function Settings({ prefs, profile, profiles, update, select, newProfile,
   select(id: string | null): void; newProfile(): void; remove(): void; backup(): void; restore(): void
 }) {
   const { t } = useTranslation()
-  return <View title={t('settings')}><div className="panel form-grid">
+  const [deleting, setDeleting] = useState(false)
+  const preview = { 'en-US': 'The quick brown fox jumps over the lazy dog.', 'ps-AF': 'ښه ورځ! پښتو توري: ښ، ږ، ړ، ڼ، ټ، ډ، ځ', 'fa-AF': 'من کتاب دارم. هر روز به مکتب می‌روم.' }[prefs.practice]
+  return <View title={t('settings')}><div className="settings-groups"><fieldset className="panel form-grid">
+    <legend>{t('languageKeyboard')}</legend>
     <LanguageSelect value={prefs.interface} label={t('interface')} change={value => update({ interface: value })} />
     <LanguageSelect value={prefs.practice} change={value => update({ practice: value })} />
     <LayoutSelect prefs={prefs} change={update} />
+    <label className="check"><input type="checkbox" checked={prefs.guide} onChange={event => update({ guide: event.target.checked })} />{t('guide')}</label>
+  </fieldset><fieldset className="panel form-grid">
+    <legend>{t('readingAppearance')}</legend>
     <label className="field"><span>{t('appearance')}</span><select value={prefs.theme} onChange={event => update({ theme: event.target.value as Preferences['theme'] })}>
       {['light', 'dark', 'contrast', 'system'].map(option => <option key={option} value={option}>{t(option)}</option>)}</select></label>
     <label className="field"><span>{t('size')} · {prefs.textSize}</span><input type="range" min="20" max="44" value={prefs.textSize}
       onChange={event => update({ textSize: Number(event.target.value) })} /></label>
     <label className="field"><span>{t('daily')}</span><input type="number" min="1" max="120" value={prefs.dailyMinutes}
       onChange={event => { if (event.target.validity.valid && event.target.value) update({ dailyMinutes: Number(event.target.value) }) }} /></label>
-    {(['stats', 'guide'] as const).map(key => <label className="check" key={key}>
-      <input type="checkbox" checked={prefs[key]} onChange={event => update({ [key]: event.target.checked })} />{t(key)}</label>)}
-  </div><SoundControls prefs={prefs} update={update} /><div className="panel form-grid">
+    <label className="check"><input type="checkbox" checked={prefs.stats} onChange={event => update({ stats: event.target.checked })} />{t('stats')}</label>
+    <div className="wide"><strong>{t('readingPreview')}</strong><p className="passage reading-preview" style={{ fontSize: prefs.textSize }}
+      lang={prefs.practice} dir={direction(prefs.practice)}>{preview}</p></div>
+  </fieldset><SoundControls prefs={prefs} update={update} /><fieldset className="panel form-grid">
+    <legend>{t('profilesData')}</legend>
     <label className="field"><span>{t('profile')}</span><select value={profile?.id ?? ''} onChange={event => select(event.target.value || null)}>
-      <option value="">{t('guest')}</option>{profiles.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+      <option value="">{t('guest')}</option>{profiles.map(item => <option key={item.id} value={item.id} dir="auto">{item.name}</option>)}</select></label>
     <div className="button-row"><button onClick={newProfile}>{t('create')}</button>
-      {profile && <button onClick={() => { if (window.confirm(t('confirmDelete'))) remove() }}>{t('delete')}</button>}</div>
+      {profile && <button onClick={() => setDeleting(true)}>{t('delete')}</button>}</div>
+    <p className="wide muted">{t('backupRestoreHelp')}</p>
     <div className="button-row wide"><button onClick={backup}>{t('backup')}</button><button onClick={restore}>{t('restore')}</button></div>
-  </div></View>
+  </fieldset></div>{deleting && <Modal title={t('delete')} close={() => setDeleting(false)}>
+    <p>{t('confirmDelete')} {profile && <bdi>{profile.name}</bdi>}</p><p>{t('deleteHelp')}</p>
+    <div className="button-row"><button onClick={() => setDeleting(false)}>{t('close')}</button>
+      <button className="danger-action" onClick={() => { setDeleting(false); remove() }}>{t('delete')}</button></div>
+  </Modal>}</View>
 }
 
 export function Help() {

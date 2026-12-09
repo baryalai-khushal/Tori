@@ -1,0 +1,73 @@
+{
+  "laptop": {
+    "scale": 1.25,
+    "display": {
+      "width": 1536,
+      "height": 960
+    },
+    "client": [
+      1092,
+      615
+    ],
+    "zoom": 1,
+    "availableScales": [
+      1.25
+    ]
+  },
+  "large": {
+    "scale": 1.25,
+    "display": {
+      "width": 1536,
+      "height": 960
+    },
+    "client": [
+      1472,
+      851
+    ],
+    "zoom": 1,
+    "availableScales": [
+      1.25
+    ]
+  },
+  "zoom": {
+    "scale": 1.25,
+    "display": {
+      "width": 1536,
+      "height": 960
+    },
+    "client": [
+      1092,
+      615
+    ],
+    "zoom": 2,
+    "availableScales": [
+      1.25
+    ]
+  },
+  "colors": {
+    "light": {
+      "text/surface": 15.032126380368629,
+      "muted/canvas": 5.950220004590151,
+      "muted/surface": 6.434558665254028,
+      "on-action/action": 7.5568518334417725,
+      "action/selected": 6.4832165922581835,
+      "error/word-error": 5.452044631775392,
+      "success/surface": 6.823051201398532,
+      "boundary/surface": 3.511174991281153,
+      "boundary/canvas": 3.246883704014371,
+      "action/canvas": 6.988036521273031
+    },
+    "dark": {
+      "text/surface": 13.459867506307587,
+      "muted/canvas": 8.661169591721817,
+      "muted/surface": 7.648766117194041,
+      "on-action/action": 8.422192147117467,
+      "action/selected": 6.4198154329703625,
+      "error/word-error": 5.894263449030993,
+      "success/surface": 8.640013543537878,
+      "boundary/surface": 4.237827922428802,
+      "boundary/canvas": 4.798753913285441,
+      "action/canvas": 9.340500894641083
+    }
+  }
+}

@@ -1,4 +1,12 @@
-# Tori 1.1.0 release notes
+# Tori release notes
+
+## 1.2.0
+
+Home shows the next lesson, or the exact unfinished lesson saved for this profile and practice language. Courses adds a readable unit outline. The live screen puts speed and active time above the passage and offers Focus mode. Results foregrounds speed and accuracy and proposes a concrete follow-up drill. Settings groups language, reading, sound and profile tasks and previews the learner’s text size. The anonymous PNG export uses the updated Tori design.
+
+The Windows x64 installer is unsigned. The [1.2 design and Windows evidence](design-1.2.md) records the before/after review and the remaining human checks.
+
+## 1.1.0
 
 Tori is an offline Windows typing tutor from Infinya for English, Pashto and Dari. It includes guided lessons, checkpoints, original passages, timed and fixed-length drills, local profiles, keyboard guidance and progress tracking.
 

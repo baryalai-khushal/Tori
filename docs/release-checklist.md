@@ -1,4 +1,14 @@
-# Tori 1.1 release checklist
+# Tori release checklist
+
+## 1.2.0 interface release
+
+- [x] Record the baseline in all three languages with disposable profiles.
+- [x] Run lint, type checking, unit tests, content validation and the Windows production build.
+- [x] Test an offline 1.1.0-to-1.2.0 upgrade and run the installed desktop suite.
+- [x] Capture the running application at the available Windows scale and exercise 200% Chromium zoom and forced colors.
+- [ ] Complete signing, native-language review, screen-reader checks, independent teacher and learner review, and physical Windows trials.
+
+## 1.1.0
 
 - [x] Verify `npm ci --ignore-scripts` in a clean folder and load the shipped SQLite binary.
 - [x] Implement the typing engine, desktop shell, local storage, and learner workflows.

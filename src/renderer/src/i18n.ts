@@ -146,7 +146,37 @@ const messages = [
   ["unicodeHelp", "Text uses Unicode NFC. Letter variants, digit forms, marks and the zero-width non-joiner are kept. Windows layout selection controls what your keyboard enters.", "توري په یونیکوډ NFC سنجول کېږي. د تورو توپیرونه، شمېرې او نښې ساتل کېږي.", "متن با Unicode NFC سنجیده می‌شود. تفاوت حروف، رقم‌ها، نشانه‌ها و نیم‌فاصله حفظ می‌شوند."],
   ["licenses", "Version and licenses", "نسخه او جوازونه", "نسخه و مجوزها"],
   ["error", "Something went wrong. Try again.", "ستونزه پېښه شوه. بیا هڅه وکړئ.", "مشکلی رخ داد. دوباره تلاش کنید."],
-  ["loading", "Loading", "د پرانیستلو په حال کې", "در حال بارگیری"]
+  ["loading", "Loading", "د پرانیستلو په حال کې", "در حال بارگیری"],
+  ["navigation", "Main navigation", "اصلي غورنۍ", "پیمایش اصلی"],
+  ["continueLesson", "Continue lesson", "لوست ته دوام ورکړئ", "ادامهٔ درس"],
+  ["reviewRecent", "Review recent errors", "وروستۍ تېروتنې تمرین کړئ", "تمرین اشتباه‌های اخیر"],
+  ["units", "Course units", "د کورس برخې", "بخش‌های دوره"],
+  ["currentLesson", "Current lesson", "اوسنی لوست", "درس فعلی"],
+  ["availableLesson", "Available", "د لاسرسي وړ", "در دسترس"],
+  ["clearFilters", "Clear filters", "چاڼ لرې کړئ", "پاک کردن فیلترها"],
+  ["trendNeedsTwo", "Complete two sessions with a speed result to see a trend.", "د پرمختګ د لیدو لپاره دوه تمرینونه له ثبت شوي سرعت سره بشپړ کړئ.", "برای دیدن روند، دو جلسه با نتیجهٔ سرعت کامل کنید."],
+  ["nextStep", "Next step", "بل ګام", "گام بعدی"],
+  ["reviewCharacter", "Practice these characters", "دا توري تمرین کړئ", "این نویسه‌ها را تمرین کنید"],
+  ["languageKeyboard", "Language and keyboard", "ژبه او کیبورډ", "زبان و صفحه‌کلید"],
+  ["readingAppearance", "Reading and appearance", "لوستل او بڼه", "خواندن و ظاهر"],
+  ["readingPreview", "Text preview", "د متن بېلګه", "پیش‌نمایش متن"],
+  ["profilesData", "Profiles and data", "پروفایلونه او معلومات", "پروفایل‌ها و داده‌ها"],
+  ["backupRestoreHelp", "Save a local backup of all profiles. Restoring replaces the data in this copy of Tori.", "د ټولو پروفایلونو سیمه‌ییزه کاپي وساتئ. بېرته راوستل د توري اوسني معلومات بدلوي.", "از همهٔ پروفایل‌ها نسخهٔ پشتیبان محلی بگیرید. بازیابی داده‌های این نسخهٔ توری را جایگزین می‌کند."],
+  ["deleteHelp", "This permanently removes the profile, its practice history, and custom texts from this device.", "دا پروفایل، د تمرین تاریخچه او خپل متنونه له دې وسیلې د تل لپاره ړنګوي.", "پروفایل، تاریخچهٔ تمرین و متن‌های سفارشی از این دستگاه برای همیشه حذف می‌شوند."],
+  ["focusMode", "Focus mode", "د تمرکز حالت", "حالت تمرکز"],
+  ["pausedState", "Paused. Choose Resume to continue.", "تمرین تم دی. د دوام لپاره د بیا پیل تڼۍ ووهئ.", "تمرین متوقف است. برای ادامه، ازسرگیری را انتخاب کنید."],
+  ["focusLost", "Paused while Tori was inactive. Choose Resume to continue.", "تمرین تم شو ځکه د توري کړکۍ فعاله نه وه. د دوام لپاره بیا پیل وټاکئ.", "با غیرفعال شدن پنجرهٔ توری، تمرین متوقف شد. برای ادامه، ازسرگیری را انتخاب کنید."],
+  ["typingWaiting", "Start typing to begin the timer.", "د وخت د شمېرلو لپاره لیکل پیل کړئ.", "برای آغاز زمان‌سنج، تایپ کنید."],
+  ["wpmInterval", "High and low WPM use complete 10-second intervals of active typing. Pauses are excluded.", "لوړ او ټیټ سرعت د لیکلو په بشپړو لس ثانیه‌ییزو پړاوونو کې سنجول کېږي. تم پکې نه شمېرل کېږي.", "بیشترین و کمترین سرعت در بازه‌های کامل ده‌ثانیه‌ای تایپ فعال محاسبه می‌شوند. مکث محاسبه نمی‌شود."],
+  ["finger:left little", "Left little finger", "د چپ لاس کوچنۍ ګوته", "انگشت کوچک چپ"],
+  ["finger:left ring", "Left ring finger", "د چپ لاس د ګوتمۍ ګوته", "انگشت حلقهٔ چپ"],
+  ["finger:left middle", "Left middle finger", "د چپ لاس منځنۍ ګوته", "انگشت میانی چپ"],
+  ["finger:left index", "Left index finger", "د چپ لاس شهادت ګوته", "انگشت اشارهٔ چپ"],
+  ["finger:right index", "Right index finger", "د ښي لاس شهادت ګوته", "انگشت اشارهٔ راست"],
+  ["finger:right middle", "Right middle finger", "د ښي لاس منځنۍ ګوته", "انگشت میانی راست"],
+  ["finger:right ring", "Right ring finger", "د ښي لاس د ګوتمۍ ګوته", "انگشت حلقهٔ راست"],
+  ["finger:right little", "Right little finger", "د ښي لاس کوچنۍ ګوته", "انگشت کوچک راست"],
+  ["finger:thumb", "Thumb", "غټه ګوته", "انگشت شست"]
 ]
 
 export const resources = Object.fromEntries(languages.map((language, index) => [language, {
@@ -155,5 +185,5 @@ export const resources = Object.fromEntries(languages.map((language, index) => [
 
 void i18next.use(initReactI18next).init({
   resources, lng: 'en-US', fallbackLng: 'en-US', supportedLngs: languages,
-  load: 'currentOnly', initAsync: false, interpolation: { escapeValue: false }
+  load: 'currentOnly', initAsync: false, nsSeparator: false, interpolation: { escapeValue: false }
 })

@@ -9,19 +9,19 @@ $dest = Join-Path $projectRoot 'docs/teacher'
 $preview = Join-Path $projectRoot '.tori-cache/teacher-preview'
 $toriOfficeTemp = Join-Path $env:TEMP ('Tori-teacher-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $dest, $preview, $toriOfficeTemp -Force | Out-Null
-$screenshots = Join-Path $dest 'evidence'
-$homeScreen = Get-ChildItem -LiteralPath $screenshots -Recurse -Filter 'english-repaired.png' -ErrorAction SilentlyContinue | Select-Object -First 1
-$practice = Get-ChildItem -LiteralPath $screenshots -Recurse -Filter 'pashto-error-dark.png' -ErrorAction SilentlyContinue | Select-Object -First 1
-$results = Get-ChildItem -LiteralPath $screenshots -Recurse -Filter 'dari-error-contrast.png' -ErrorAction SilentlyContinue | Select-Object -First 1
+$screenshots = Join-Path $projectRoot 'docs/design-evidence/after'
+$homeScreen = Get-Item -LiteralPath (Join-Path $screenshots 'ps-AF-home.png')
+$practice = Get-Item -LiteralPath (Join-Path $screenshots 'ps-AF-dark-error.png')
+$results = Get-Item -LiteralPath (Join-Path $screenshots 'ps-AF-results.png')
 
 function Rgb([int] $red, [int] $green, [int] $blue) {
     return $red + $green * 256 + $blue * 65536
 }
-$dark = Rgb 22 42 33
-$paper = Rgb 245 247 236
-$ink = Rgb 32 55 43
-$muted = Rgb 78 104 91
-$lime = Rgb 221 241 138
+$dark = Rgb 23 27 31
+$paper = Rgb 247 246 242
+$ink = Rgb 34 40 36
+$muted = Rgb 86 97 93
+$accent = Rgb 157 191 255
 
 function Add-Box($slide, [string] $text, [float] $left, [float] $top, [float] $width, [float] $height,
                  [int] $size, [int] $color, [bool] $bold = $false) {
@@ -67,10 +67,10 @@ try {
     $cover = $deck.Slides.Add(1, 12)
     $cover.FollowMasterBackground = 0
     $cover.Background.Fill.ForeColor.RGB = $dark
-    Add-Box $cover 'Tori | توري' 62 122 780 113 65 $lime $true | Out-Null
-    Add-Box $cover 'Offline desktop typing tutor 1.1' 65 248 810 57 34 $paper | Out-Null
+    Add-Box $cover 'Tori | توري' 62 122 780 113 65 $accent $true | Out-Null
+    Add-Box $cover 'Offline desktop typing tutor 1.2' 65 248 810 57 34 $paper | Out-Null
     Add-Box $cover 'Baryalai Khushal · Kabul University' 65 407 780 45 21 $paper | Out-Null
-    New-Slide $deck 'Learner need' @('Use a physical keyboard in English, Pashto and Dari.', 'Continue learning without internet access.', 'Keep practice results in local profiles.') $homeScreen | Out-Null
+    New-Slide $deck 'Starting a lesson on Home' @('Choose the interface and practice language independently.', 'Start the first lesson or reopen the last lesson for this language.', 'Use Quick test from the keyboard.') $homeScreen | Out-Null
     New-Slide $deck 'Six units in each language' @('At least 60 guided lessons and six cumulative checkpoints per language.', 'Thirty original standalone passages per language.', 'Placement and Continue guide progress while later units stay open.') | Out-Null
     $architecture = New-Slide $deck 'Desktop architecture' @()
     $labels = @('React and typing engine', 'Sandboxed preload', 'Electron main', 'SQLite and local files')
@@ -92,7 +92,7 @@ try {
     }
     New-Slide $deck 'Visible errors and native Backspace' @('Retain the wrong glyph and underline it. Shade its target word.', 'Backspace edits the native buffer once.', 'Keep Arabic-script joins intact while marking errors.') $practice | Out-Null
     New-Slide $deck 'Unicode and scoring' @('NFC graphemes preserve Pashto letter distinctions and the Dari half-space.', 'WPM uses correct retained units and active minutes.', 'Accuracy keeps each incorrect attempt after repair.') | Out-Null
-    New-Slide $deck 'Feedback and targeted review' @('Choose character correction, a word boundary gate, or keep typing.', 'Set original key, error and completion cues or mute them.', 'Review a recent substitution and try a fresh example.') $results | Out-Null
+    New-Slide $deck 'Results and targeted review' @('Read WPM and accuracy first.', 'Open the drill for the character missed in this session.', 'Export a local PNG with the learner name hidden by default.') $results | Out-Null
     New-Slide $deck 'Local data and recovery' @('Write the result and awarded milestones together.', 'Keep unique session IDs for retry safety.', 'Validate backup records before replacing data.') | Out-Null
     New-Slide $deck 'Verification evidence' @($AutomatedEvidence, $DesktopEvidence, $PackageEvidence) | Out-Null
     New-Slide $deck 'Independent release checks' @('Review Pashto and Dari text with native readers.', 'Check physical Windows layouts, display scaling and keyboard access.', 'Record teacher acceptance before distribution.') | Out-Null

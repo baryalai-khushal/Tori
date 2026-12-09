@@ -29,3 +29,6 @@ Implementation status records source coverage. Check the [test report](test-repo
 | TORI-FR-COURSE-11 | Six unit packs and visible learner objectives, `src/shared/course.ts`, `src/shared/lesson-samples.ts`, `src/shared/additional-passages.ts` | Curriculum validator, inventory, desktop navigation and checkpoint | Native-reader and physical-layout review remain open. |
 | TORI-FR-REVIEW-11 | Recent error and timing recommendations, `src/renderer/src/drills.ts` | Desktop Pashto correction, targeted drill and fresh example | See 1.1 test report. |
 | TORI-FR-UPGRADE-11 | Stable lesson IDs and compatible backup schema, `src/main/store.ts`, `scripts/verify-upgrade.ps1` | Genuine 1.0 install, seed, backup, upgrade, compare, restore and re-export | See 1.1 test report. |
+| TORI-FR-UX-01 | Profile preferences, Home and course outline | AT-UX-01, desktop keyboard journey | See [1.2 design and Windows evidence](design-1.2.md). |
+| TORI-FR-UX-02 | Practice, Results, Settings and Canvas card | AT-UX-02, correction regressions and visual evidence | See [1.2 design and Windows evidence](design-1.2.md). |
+| TORI-NFR-UX-03 | Semantic tokens, bidirectional layout and dialog behavior | AT-UX-03, desktop visual and keyboard journeys | See [1.2 design and Windows evidence](design-1.2.md). |

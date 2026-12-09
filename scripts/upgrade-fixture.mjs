@@ -6,25 +6,25 @@ import { log } from 'node:console'
 import assert from 'node:assert/strict'
 import process from 'node:process'
 
-const [program, directory, phase] = process.argv.slice(2)
+const [program, directory, phase, from = '1.0.0', to = '1.1.0'] = process.argv.slice(2)
 if (!program || !directory || !['seed', 'verify'].includes(phase)) throw new Error('Supply the installed executable, fixture directory, and phase.')
 const data = join(directory, 'learner-data')
 await mkdir(data, { recursive: true })
-const backup = join(directory, 'baseline-1.0.0.json')
-const upgradedBackup = join(directory, 'upgraded-1.1.0.json')
+const backup = join(directory, 'baseline-' + from + '.json')
+const upgradedBackup = join(directory, 'upgraded-' + to + '.json')
 const env = Object.fromEntries(Object.entries(process.env).filter(([key]) =>
   !['ELECTRON_RUN_AS_NODE', 'CHROME_CRASHPAD_PIPE_NAME'].includes(key)))
 const options = { executablePath: resolve(program), args: [], env: { ...env, TORI_DATA_DIRECTORY: data } }
 const application = await _electron.launch(options)
 try {
-  assert.equal(await application.evaluate(({ app }) => app.getVersion()), phase === 'seed' ? '1.0.0' : '1.1.0')
+  assert.equal(await application.evaluate(({ app }) => app.getVersion()), phase === 'seed' ? from : to)
   const page = await application.firstWindow()
   await page.context().setOffline(true)
   const create = async (name, language) => {
     await page.getByLabel('Profile name').fill(name)
     await page.getByLabel('Practice language').selectOption(language)
     await page.getByRole('button', { name: 'Create profile' }).click()
-    await page.getByRole('heading', { name: 'Build your typing skills' }).waitFor()
+    await page.getByRole('heading', { name: 'Home', exact: true }).waitFor()
   }
   const complete = async () => {
     const sample = await page.locator('.passage').innerText()
@@ -53,12 +53,29 @@ try {
     }, randomUUID())
     await page.getByRole('button', { name: 'Settings' }).click()
     await page.getByLabel('Appearance').selectOption('dark')
-    await page.getByRole('checkbox', { name: 'Mistake sound' }).check()
+    await page.getByRole('checkbox', { name: from === '1.0.0' ? 'Mistake sound' : 'Sound on' }).check()
+    if (from !== '1.0.0') {
+      await page.getByRole('checkbox', { name: 'Key click' }).check()
+      await page.getByLabel('Sound volume').press('End')
+      await page.getByLabel(/Passage text size/).press('End')
+    }
     await page.getByRole('checkbox', { name: 'Detailed statistics' }).check()
     await page.getByRole('button', { name: 'Create profile' }).click()
     await create('Fixture Dari', 'fa-AF')
     await page.getByRole('button', { name: 'Settings' }).click()
-    await page.getByRole('checkbox', { name: 'Mistake sound' }).uncheck()
+    if (from === '1.1.0') {
+      await application.evaluate(({ BrowserWindow, screen }) => {
+        const window = BrowserWindow.getAllWindows()[0]
+        const scale = screen.getDisplayMatching(window.getBounds()).scaleFactor
+        window.setContentSize(Math.floor(1366 / scale), Math.floor(768 / scale))
+      })
+      await page.getByLabel('Interface language').selectOption('fa-AF')
+      await page.locator('html[lang="fa-AF"]').waitFor()
+      await page.evaluate(() => globalThis.document.fonts.ready.then(() => undefined))
+      await page.screenshot({ path: join(directory, 'fa-AF-localized-settings.png') })
+      await page.getByLabel('زبان رابط', { exact: true }).selectOption('en-US')
+    }
+    await page.getByRole('checkbox', { name: from === '1.0.0' ? 'Mistake sound' : 'Sound on' }).uncheck()
     await page.getByRole('button', { name: 'Export backup' }).click()
     await page.getByRole('status').filter({ hasText: 'Saved' }).waitFor()
     const seeded = JSON.parse(await readFile(backup, 'utf8'))
@@ -66,10 +83,10 @@ try {
     assert.equal(seeded.results.length, 4)
     assert.equal(seeded.texts.length, 1)
     assert.equal(seeded.milestones[0].id, 'accuracy-three')
-    log('Seeded and backed up real 1.0.0 profiles, mastery, passage history, preferences, text and a milestone.')
+    log('Seeded and backed up real ' + from + ' profiles, mastery, passage history, preferences, text and a milestone.')
   } else {
     const seeded = JSON.parse(await readFile(backup, 'utf8'))
-    await page.getByRole('heading', { name: 'Build your typing skills' }).waitFor()
+    await page.getByRole('heading', { name: 'Home', exact: true }).waitFor()
     const inspect = async () => {
       const snapshot = await page.evaluate(() => globalThis.window.tori.snapshot())
       assert.equal(snapshot.profiles.length, seeded.profiles.length)
@@ -77,9 +94,12 @@ try {
         const loaded = snapshot.profiles.find(value => value.id === profile.id)
         assert.equal(loaded.name, profile.name)
         for (const [key, value] of Object.entries(profile.preferences)) assert.deepEqual(loaded.preferences[key], value)
-        assert.equal(loaded.preferences.errorSound, true)
-        assert.equal(loaded.preferences.completionSound, false)
-        assert.equal(loaded.preferences.keySound, false)
+        if (from === '1.0.0') {
+          assert.equal(loaded.preferences.errorSound, true)
+          assert.equal(loaded.preferences.completionSound, false)
+          assert.equal(loaded.preferences.keySound, false)
+        }
+        if (to === '1.2.0') assert.deepEqual(loaded.preferences.resumeLessons, {})
         const records = await page.evaluate(id => globalThis.window.tori.data(id), profile.id)
         const own = values => values.filter(value => value.profileId === profile.id)
         assert.deepEqual(records.results, own(seeded.results).reverse())
@@ -92,7 +112,9 @@ try {
     await page.getByRole('button', { name: 'Settings' }).click()
     await page.getByLabel('Local profile').selectOption(primary.id)
     await page.getByRole('heading', { name: 'Home', exact: true }).waitFor()
-    await page.locator('.sidebar-profile').getByText('Fixture English', { exact: true }).waitFor()
+    if (to === '1.2.0') {
+      assert.equal(await page.getByLabel('Local profile').inputValue(), primary.id)
+    } else await page.locator('.sidebar-profile').getByText('Fixture English', { exact: true }).waitFor()
     await page.getByRole('button', { name: 'Courses', exact: true }).click()
     await page.getByLabel('Practice language').selectOption('en-US')
     await page.getByRole('button', { name: /^1 ·/ }).click()
@@ -112,6 +134,6 @@ try {
     const exported = JSON.parse(await readFile(upgradedBackup, 'utf8'))
     assert.deepEqual(exported.results, seeded.results)
     assert.equal(exported.version, 1)
-    log('1.1.0 preserved 1.0.0 data and original scores. Both offline restore and re-export passed.')
+    log(to + ' preserved ' + from + ' data and original scores. Both offline restore and re-export passed.')
   }
 } finally { await application.close() }

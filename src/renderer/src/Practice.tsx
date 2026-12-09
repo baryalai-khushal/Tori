@@ -53,6 +53,8 @@ export function Practice({ exercise, engine, preferences, profileId, update, don
   const [physical, setPhysical] = useState('')
   const [modifier, setModifier] = useState(0)
   const [notice, setNotice] = useState('')
+  const [focusMode, setFocusMode] = useState(false)
+  const [focusLost, setFocusLost] = useState(false)
   const stats = engine.stats(tick)
   const bump = () => setTick(performance.now())
 
@@ -71,6 +73,7 @@ export function Practice({ exercise, engine, preferences, profileId, update, don
     field.focus()
     const clock = window.setInterval(() => setTick(performance.now()), 125)
     function suspend() {
+      if (engine.started && !engine.paused) setFocusLost(true)
       engine.pause(performance.now())
       setTick(performance.now())
     }
@@ -131,7 +134,7 @@ export function Practice({ exercise, engine, preferences, profileId, update, don
       return names
     })
     const element = passage.current
-    if (element && targetPreview.current) {
+    if (element && targetPreview.current && element.scrollHeight > element.clientHeight + 1) {
       const bounds = element.getBoundingClientRect()
       const current = targetPreview.current.getBoundingClientRect()
       if (current.bottom > bounds.bottom) element.scrollTop += current.bottom - bounds.bottom + 6
@@ -175,6 +178,7 @@ export function Practice({ exercise, engine, preferences, profileId, update, don
   function pause() {
     if (engine.paused) {
       engine.resume(performance.now())
+      setFocusLost(false)
       input.current?.focus()
     } else engine.pause(performance.now())
     bump()
@@ -185,15 +189,23 @@ export function Practice({ exercise, engine, preferences, profileId, update, don
     : exercise.end.kind === 'characters' ? 100 * count / exercise.end.value
       : exercise.repeat ? undefined : 100 * count / engine.target.length
 
-  return <section className="practice-screen">
+  return <section className="practice-screen" data-focus-mode={focusMode}>
     <header className="view-header">
-      <div><h1>{t(exercise.title)}</h1><div className="muted">{t(exercise.mode)} · {displayTime(stats.time)}
+      <div><h1>{t(exercise.title)}</h1><div className="muted">{t(exercise.mode)}
         {exercise.maxSeconds && <> · {t('timeGoal')} {exercise.maxSeconds} {t('seconds')}</>}</div></div>
-      <div className="button-row"><button onClick={() => { void window.tori.fullscreen() }}>{t('fullscreen')}</button>
-        {(exercise.source === 'lesson' || exercise.source === 'passage') && <button onClick={report}>{t('report')}</button>}</div>
+      <div className="button-row"><button aria-pressed={focusMode} onClick={() => setFocusMode(value => !value)}>{t('focusMode')}</button>
+        <button onClick={() => { void window.tori.fullscreen() }}>{t('fullscreen')}</button></div>
     </header>
-    <p className="policy-note"><strong>{t(correctionLabels[engine.correction])}</strong> · {t(correctionLabels[engine.correction] + 'Help')}
-      {exercise.objective && <> {t(exercise.objective)}</>}{exercise.advice && <> {t(exercise.advice.key, exercise.advice.values)}</>}</p>
+    {!focusMode && <div className="policy-note practice-policy">
+      <details><summary>{t(correctionLabels[engine.correction])}</summary>
+        <p>{t(correctionLabels[engine.correction] + 'Help')}</p></details>
+      {exercise.objective && <span>{t(exercise.objective)}</span>}
+      {exercise.advice && <span>{t(exercise.advice.key, exercise.advice.values)}</span>}
+    </div>}
+    <dl className="live-status">
+      <div><dt>{t('time')}</dt><dd><bdi>{displayTime(stats.time)}{exercise.end.kind === 'time' && ' / ' + displayTime(exercise.end.value * 1000)}</bdi></dd></div>
+      <div><dt>{t('wpm')}</dt><dd><bdi>{displayNumber(stats.wpm)}</bdi></dd></div>
+    </dl>
     <progress aria-label={t('progress')} max={100} value={progress} />
     <div className="practice-sheet">
       <p ref={passage} className="passage" data-error-count={alignment.errors} lang={exercise.language} dir={direction(exercise.language)} style={{ fontSize: preferences.textSize }}>{text}</p>
@@ -233,37 +245,40 @@ export function Practice({ exercise, engine, preferences, profileId, update, don
       {problem && <div className="entered-review"><span>{t('enteredText')}</span>
         <p ref={typedLine} className="entered-text" lang={exercise.language} dir={direction(exercise.language)}>{actualText}</p></div>}
       <div className="practice-feedback">
-        <span aria-live="polite">{notice || (engine.paused ? t('pause') : !engine.started ? t('ready') : '')}</span>
-        {problem && <span className="error-text" role="status">{t('wrongWord')} <bdi>{problem.word || '␣'}</bdi>
-          {wrongTarget !== undefined && wrongTarget >= 0 && <> · {t('expectedCharacter')} <bdi>{engine.target[wrongTarget]}</bdi></>}
-          {wrongIndex >= problem.start && wrongIndex < problem.end && <> · {t('enteredCharacter')} <bdi>{engine.typed[wrongIndex].value}</bdi></>}</span>}
+        <span aria-live="polite">{notice || (engine.paused ? t(focusLost ? 'focusLost' : 'pausedState') : !engine.started ? t('typingWaiting') : '')}</span>
+        {problem && <span className="error-text" role="status">
+          {wrongTarget !== undefined && wrongTarget >= 0 ? <>{t('expectedCharacter')} <bdi lang={exercise.language}>{engine.target[wrongTarget].trim() || '␣'}</bdi></> : t('wrongWord')}
+          {wrongIndex >= problem.start && wrongIndex < problem.end && <> · {t('enteredCharacter')} <bdi lang={exercise.language}>{engine.typed[wrongIndex].value.trim() || '␣'}</bdi></>}</span>}
       </div>
     </div>
     <div className="controls button-row">
       <button onClick={pause} disabled={!engine.started}>{t(engine.paused ? 'resume' : 'pause')}</button>
       <button onClick={restart}>{t('restart')}</button>
-      <button className="primary" onClick={() => { engine.finish(performance.now()); if (!engine.reason) setNotice(t('repairRequired')); bump() }}>{t('finish')}</button>
+      <button onClick={() => { engine.finish(performance.now()); if (!engine.reason) setNotice(t('repairRequired')); bump() }}>{t('finish')}</button>
       <button aria-label={t(preferences.sound ? 'mute' : 'unmute')} onClick={() => { if (preferences.sound) silenceCue(); update({ sound: !preferences.sound }) }}>
         {t(preferences.sound ? 'mute' : 'unmute')}</button>
-      <label className="check"><input type="checkbox" checked={preferences.stats} onChange={event => update({ stats: event.target.checked })} />{t('stats')}</label>
-      <label className="check"><input type="checkbox" checked={preferences.guide} onChange={event => update({ guide: event.target.checked })} />{t('guide')}</label>
     </div>
-    {preferences.stats && <dl className="metric-grid detail">
-      {Object.entries({ correct: stats.correct, incorrect: stats.incorrect, fixed: stats.fixed,
-        wpm: displayNumber(stats.wpm), highest: displayNumber(stats.highest), lowest: displayNumber(stats.lowest),
-        accuracy: displayNumber(stats.accuracy, '%'), time: displayTime(stats.time) }).map(([key, value]) =>
-        <div key={key}><dt>{t(key)}</dt><dd>{value}</dd></div>)}
-    </dl>}
-    {preferences.guide && <div className="keyboard-wrap">
-      <div className="keyboard-caption"><strong>{t('nextKey')}</strong> <bdi>{expected === ' ' ? '␣' : expected === '\n' ? '↵' : expected}</bdi>
-        {hint && <span className="muted" dir="ltr">{[hint.modifier, hint.code.replace(/^(Key|Digit)/, ''), hint.finger].filter(Boolean).join(' · ')}</span>}</div>
+    {!focusMode && preferences.guide && <div className="keyboard-wrap">
+      <div className="keyboard-caption"><strong>{t('nextKey')}</strong> <bdi lang={exercise.language}>{expected === ' ' ? '␣' : expected === '\n' ? '↵' : expected}</bdi>
+        {hint && <span className="muted"><bdi className="physical-key">{[hint.modifier, hint.code.replace(/^(Key|Digit)/, '')].filter(Boolean).join(' + ')}</bdi> · {t('finger:' + hint.finger)}</span>}</div>
       {hintLayout !== selectedLayout && hint && <p className="muted">{t('switchLayout', { layout: layoutNames[hintLayout] })}</p>}
-      <div className="keyboard" dir="ltr" aria-hidden="true">
+      <div className="keyboard" dir="ltr" lang={hintLayout} aria-hidden="true">
         {keyRows(hintLayout).map((row, index) => <div key={index}>
           {row.filter(([key]) => key !== 'IntlBackslash').map(([key, layers]) => <kbd key={key} className={physical === key ? 'pressed' : hint?.code === key ? 'needed' : ''}>
             {layers[modifier] || layers[0] || '·'}</kbd>)}</div>)}
         <div><kbd className={hint?.code === 'Space' ? 'needed space' : 'space'}>␣</kbd></div>
       </div>
     </div>}
+    {!focusMode && <div className="button-row practice-options">
+      <label className="check"><input type="checkbox" checked={preferences.stats} onChange={event => update({ stats: event.target.checked })} />{t('stats')}</label>
+      <label className="check"><input type="checkbox" checked={preferences.guide} onChange={event => update({ guide: event.target.checked })} />{t('guide')}</label>
+      {(exercise.source === 'lesson' || exercise.source === 'passage') && <button onClick={report}>{t('report')}</button>}
+    </div>}
+    {!focusMode && preferences.stats && <><dl className="metric-grid detail">
+      {Object.entries({ correct: stats.correct, incorrect: stats.incorrect, fixed: stats.fixed,
+        wpm: displayNumber(stats.wpm), highest: displayNumber(stats.highest), lowest: displayNumber(stats.lowest),
+        accuracy: displayNumber(stats.accuracy, '%'), time: displayTime(stats.time) }).map(([key, value]) =>
+        <div key={key}><dt>{t(key)}</dt><dd><bdi>{value}</bdi></dd></div>)}
+    </dl><p className="policy-note">{t('wpmInterval')}</p></>}
   </section>
 }

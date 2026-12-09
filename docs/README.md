@@ -1,4 +1,4 @@
-# Tori 1.1 software engineering portfolio
+# Tori software engineering portfolio
 
 Baryalai Khushal · Individual Software Engineering project · Faculty of Computer Science, Kabul University
 
@@ -12,6 +12,7 @@ Baryalai Khushal · Individual Software Engineering project · Faculty of Comput
 | [Bundled passage review](content-review.md) | Stable IDs and worksheet for native readers |
 | [Curriculum inventory](curriculum-inventory.md) | Before and after counts, representative objectives and keyboard-layer coverage |
 | [Baseline and upgrade verification](upgrade-verification.md) | Reproduced issues, score compatibility and installer fixture design |
+| [Tori 1.2 design and Windows evidence](design-1.2.md) | Visual system, audited journeys, before and after screenshots, and verification |
 | [Competitor comparison](competitor-comparison.md) | Official references and decisions they informed |
 | [Quality and dependability](dependability.md) | Failure cases, mitigations and verification |
 | [Verification and test report](test-report.md) | Commands, defects, evidence and remaining checks |

@@ -1,5 +1,13 @@
 # Tori verification and validation report
 
+## Tori 1.2 Windows verification
+
+Lint, TypeScript, 27 unit and integration tests, 5 curriculum checks, the production build and the unsigned x64 NSIS build passed. All nine desktop scenarios passed in separate runs against the production renderer and the installed application. An earlier source run missed an analyser sample during concurrent packaging. The isolated source run and installed runs passed the audio probe. The suite exercised native Backspace, lesson resume, a keyboard-only Quick test, Pause and Focus mode, dialog focus, locally written PNGs, profile persistence, and the three-language visual review.
+
+The disposable upgrade installed the original 1.1.0 executable, seeded English and Dari profiles, and replaced the application with 1.2.0. It compared profile preferences, mastery, practice history, a custom text and a milestone, then restored and re-exported the original backup. The fixture uninstalled the app at the end. The retained 1.0.0 and 1.1.0 binaries still match their original SHA-256 checksums.
+
+See the [design evidence](design-1.2.md) for the actual Windows client sizes, language and theme combinations, contrast ratios and independent checks still open.
+
 ## Tori 1.1 results
 
 The Windows 11 build used Node.js 22.15.0, Electron 45.6.1, Vitest 5.1.2, Playwright 1.65.1 and electron-builder 26.18.0. The [baseline reproduction](upgrade-verification.md) records the observed symptoms separately from the learner's report.

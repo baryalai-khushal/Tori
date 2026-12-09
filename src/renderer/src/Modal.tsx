@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { languageNames, direction } from '../../shared/passages'
 import type { Result } from '../../shared/contracts'
@@ -7,8 +7,16 @@ import { displayNumber, displayTime, type Exercise } from './drills'
 export function Modal({ title, close, children }: { title: string; close(): void; children: ReactNode }) {
   const { t } = useTranslation()
   const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => { ref.current?.showModal() }, [])
-  const id = 'modal-title'
+  const id = useId()
+  useEffect(() => {
+    const dialog = ref.current
+    const invoker = document.activeElement
+    dialog?.showModal()
+    return () => {
+      dialog?.close()
+      if (invoker instanceof HTMLElement && invoker.isConnected) invoker.focus({ preventScroll: true })
+    }
+  }, [])
   return <dialog ref={ref} aria-labelledby={id} onCancel={event => { event.preventDefault(); close() }}>
     <div className="view-header"><h2 id={id}>{title}</h2><button onClick={close} type="button" aria-label={t('close')}>×</button></div>
     {children}
@@ -20,8 +28,8 @@ export function IssueReport({ exercise, close }: { exercise: Exercise; close(): 
   const [selection, setSelection] = useState('')
   const [status, setStatus] = useState('')
   return <Modal title={t('report')} close={close}>
-    <dl className="report-meta"><div><dt>{t('contentId')}</dt><dd>{exercise.id}</dd></div>
-      <div><dt>{t('language')}</dt><dd>{languageNames[exercise.language]}</dd></div></dl>
+    <dl className="report-meta"><div><dt>{t('contentId')}</dt><dd><bdi>{exercise.id}</bdi></dd></div>
+      <div><dt>{t('language')}</dt><dd><bdi lang={exercise.language}>{languageNames[exercise.language]}</bdi></dd></div></dl>
     <label className="field"><span>{t('selectExcerpt')}</span>
       <textarea dir={direction(exercise.language)} lang={exercise.language} readOnly value={exercise.text}
         onSelect={event => {
@@ -44,32 +52,34 @@ function cardValues(result: Result) {
 }
 
 export async function createCardImage(result: Result, name: string, translate: (key: string) => string, rtl: boolean) {
-  await document.fonts.load('400 34px "Noto Sans Arabic"', 'پښتو دری ' + name)
+  await document.fonts.load('400 34px "Noto Sans Arabic"', ['پښتو دری', name, ...cardValues(result).map(([key]) => translate(key))].join(' '))
+  await document.fonts.load('600 34px "Noto Sans Arabic"', 'توري پښتو دری ' + name)
   await document.fonts.load('600 34px "Noto Sans"', 'Tori ' + name)
   const canvas = document.createElement('canvas')
   canvas.width = 1200
   canvas.height = 700
   const context = canvas.getContext('2d')
   if (!context) throw new Error('Image rendering is unavailable.')
-  context.fillStyle = '#14382c'
+  const theme = getComputedStyle(document.querySelector('.app-shell')!)
+  const color = (role: string) => theme.getPropertyValue('--' + role).trim()
+  context.fillStyle = color('surface')
   context.fillRect(0, 0, 1200, 700)
-  context.fillStyle = '#e5fb91'
-  context.fillRect(68, 58, 82, 9)
+  context.fillStyle = color('text')
   context.font = '600 58px "Noto Sans", "Noto Sans Arabic"'
   context.fillText('Tori | توري', 68, 146, 1064)
-  context.strokeStyle = '#57816e'
+  context.strokeStyle = color('boundary')
   context.beginPath()
   context.moveTo(68, 180)
   context.lineTo(1132, 180)
   context.stroke()
   for (const [[label, value], index] of cardValues(result).map((pair, index) => [pair, index] as const)) {
     const y = 245 + 66 * index
-    context.fillStyle = '#b5d1c0'
+    context.fillStyle = color('muted')
     context.textAlign = rtl ? 'right' : 'left'
     context.direction = rtl ? 'rtl' : 'ltr'
     context.font = '400 31px "Noto Sans", "Noto Sans Arabic"'
     context.fillText(translate(label), rtl ? 1132 : 68, y, 480)
-    context.fillStyle = '#ffffff'
+    context.fillStyle = color('text')
     context.textAlign = rtl ? 'left' : 'right'
     context.direction = label === 'language' ? direction(result.language) : 'ltr'
     context.font = '600 37px "Noto Sans", "Noto Sans Arabic"'
@@ -77,8 +87,8 @@ export async function createCardImage(result: Result, name: string, translate: (
   }
   if (name) {
     context.textAlign = rtl ? 'right' : 'left'
-    context.direction = rtl ? 'rtl' : 'ltr'
-    context.fillStyle = '#e5fb91'
+    context.direction = /\p{Script=Arabic}/u.test(name) ? 'rtl' : 'ltr'
+    context.fillStyle = color('text')
     context.font = '600 34px "Noto Sans", "Noto Sans Arabic"'
     context.fillText(name, rtl ? 1132 : 68, 625, 1064)
   }
@@ -102,7 +112,7 @@ export function ResultCard({ result, name, close }: { result: Result; name: stri
   }
   return <Modal title={t('card')} close={close}>
     <div className="result-card">
-      <strong>Tori | توري</strong>
+      <strong dir="ltr">Tori | <bdi lang="ps-AF">توري</bdi></strong>
       <dl>{cardValues(result).map(([label, value]) => <div key={label}><dt>{t(label)}</dt><dd><bdi>{value}</bdi></dd></div>)}</dl>
       {show && name && <bdi>{name}</bdi>}
     </div>

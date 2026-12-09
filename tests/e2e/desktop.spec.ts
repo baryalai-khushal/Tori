@@ -23,7 +23,7 @@ test('offline profile, corrected input, result card, issue report, and persisted
     await page.context().setOffline(true)
     await page.getByLabel('Profile name').fill('Tori Verification')
     await page.getByRole('button', { name: 'Create profile' }).click()
-    await expect(page.getByRole('heading', { name: 'Build your typing skills' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Home', exact: true })).toBeVisible()
     await page.screenshot({ path: info.outputPath('home.png') })
     await page.getByRole('button', { name: 'Start first lesson' }).click()
     const field = page.getByRole('textbox', { name: 'Type the passage here' })
@@ -67,7 +67,7 @@ test('offline profile, corrected input, result card, issue report, and persisted
   const restarted = await _electron.launch(options)
   try {
     const page = await restarted.firstWindow()
-    await expect(page.getByText('Tori Verification')).toBeVisible()
+    await expect(page.getByLabel('Local profile').locator('option:checked')).toHaveText('Tori Verification')
     await page.getByRole('button', { name: 'Courses' }).click()
     const firstLesson = page.getByRole('article').filter({ has: page.getByRole('heading', { name: /^Lesson 1\b/ }) })
     await expect(firstLesson).toContainText('Completed')

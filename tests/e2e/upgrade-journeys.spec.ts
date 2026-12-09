@@ -1,5 +1,5 @@
 import { test, expect, _electron, type ElectronApplication, type Page } from '@playwright/test'
-import { mkdir } from 'node:fs/promises'
+import { mkdir, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { course } from '../../src/shared/course'
 import { languages } from '../../src/shared/passages'
@@ -293,4 +293,264 @@ test('six units in every language, placement, checkpoint, and Continue after res
     await page.getByRole('button', { name: 'Continue learning' }).click()
     await expect(page.locator('.passage')).toHaveText(course('en-US')[1].text)
   } finally { await restarted.close() }
+})
+
+async function tabTo(page: Page, label: string, tag = 'BUTTON') {
+  for (let attempt = 0; attempt < 35; attempt++) {
+    const focused = await page.evaluate(() => ({
+      tag: document.activeElement?.tagName,
+      label: document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent
+    }))
+    if (focused.tag === tag && focused.label?.trim().includes(label)) return
+    await page.keyboard.press('Tab')
+  }
+  throw new Error('Tab could not reach ' + label)
+}
+
+test('keyboard journeys, independent languages, exact lesson resume and dialog focus', async ({ browserName }, info) => {
+  expect(browserName).toBe('chromium')
+  const directory = info.outputPath('profile')
+  await mkdir(directory, { recursive: true })
+  const options = desktopOptions(directory)
+  const app = await _electron.launch(options)
+  try {
+    const page = await app.firstWindow()
+    await scaleFixture(app)
+    await profile(page, 'ps-AF')
+    await tabTo(page, 'Start first lesson')
+    await page.keyboard.press('Enter')
+    const input = page.getByRole('textbox', { name: 'Type the passage here' })
+    await expect(input).toBeFocused()
+    await expect(page.locator('.keyboard kbd.needed')).toHaveCount(1)
+    await expect(page.locator('.keyboard-caption')).toContainText(course('ps-AF')[0].text[0])
+    await page.keyboard.insertText('X')
+    await marks(page, 1)
+    await page.keyboard.press('Backspace')
+    await marks(page, 0)
+    await expect(input).toBeFocused()
+    await page.keyboard.insertText(course('ps-AF')[0].text)
+    await tabTo(page, 'Practice my mistakes')
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('heading', { name: 'Difficult words' })).toBeVisible()
+    await tabTo(page, 'Home')
+    await page.keyboard.press('Enter')
+    const languages = page.getByRole('combobox', { name: 'Practice language' })
+    await languages.focus()
+    await page.keyboard.press('Home')
+    await page.keyboard.press('Enter')
+    await expect(languages).toHaveValue('en-US')
+    await tabTo(page, 'Quick test')
+    await page.keyboard.press('Enter')
+    await expect(input).toBeFocused()
+    await expect(page.locator('.live-status')).toContainText('1:00')
+    await expect(page.getByText('Start typing to begin the timer.')).toBeVisible()
+    await page.keyboard.insertText('a')
+    await tabTo(page, 'Pause')
+    await page.keyboard.press('Enter')
+    await expect(input).toHaveAttribute('readonly', '')
+    await page.screenshot({ path: info.outputPath('en-US-paused.png') })
+    await page.keyboard.press('Enter')
+    await expect(input).toBeFocused()
+    await tabTo(page, 'Focus mode')
+    await page.keyboard.press('Enter')
+    await expect(page.locator('.keyboard')).toHaveCount(0)
+    await expect(page.getByRole('checkbox', { name: 'Detailed statistics' })).toHaveCount(0)
+    await page.keyboard.press('Enter')
+    await expect(page.locator('.keyboard')).toBeVisible()
+    await tabTo(page, 'Courses')
+    await page.keyboard.press('Enter')
+    await page.getByLabel('Practice language').focus()
+    await page.keyboard.press('End')
+    await page.keyboard.press('Enter')
+    await expect(page.getByLabel('Practice language')).toHaveValue('fa-AF')
+    await tabTo(page, '4 ·')
+    await page.keyboard.press('Enter')
+    await tabTo(page, 'Start')
+    await page.keyboard.press('Enter')
+    await expect(page.locator('.passage')).toHaveText(course('fa-AF').find(lesson => lesson.unit === 4)!.text.slice(0, 240))
+  } finally { await app.close() }
+  const reopened = await _electron.launch(options)
+  try {
+    const page = await reopened.firstWindow()
+    await tabTo(page, 'Continue lesson')
+    await page.keyboard.press('Enter')
+    await expect(page.locator('.passage')).toHaveText(course('fa-AF').find(lesson => lesson.unit === 4)!.text.slice(0, 240))
+    await tabTo(page, 'Courses')
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('button', { name: /^4 ·/ })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByText('Current lesson', { exact: true })).toBeVisible()
+    await tabTo(page, 'Settings')
+    await page.keyboard.press('Enter')
+    await tabTo(page, 'Delete selected profile')
+    const remove = page.getByRole('button', { name: 'Delete selected profile' })
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('dialog').getByRole('button', { name: 'Close' }).first()).toBeFocused()
+    await page.screenshot({ path: info.outputPath('settings-dialog.png') })
+    await page.keyboard.press('Escape')
+    await expect(remove).toBeFocused()
+  } finally { await reopened.close() }
+})
+
+test('visual evidence, offline font loading, contrast, zoom and forced colors', async ({ browserName }, info) => {
+  expect(browserName).toBe('chromium')
+  test.setTimeout(90_000)
+  const directory = info.outputPath('profile')
+  await mkdir(directory, { recursive: true })
+  const app = await _electron.launch(desktopOptions(directory))
+  const dimensions = () => app.evaluate(({ BrowserWindow, screen }) => {
+    const window = BrowserWindow.getAllWindows()[0]
+    const display = screen.getDisplayMatching(window.getBounds())
+    return {
+      scale: display.scaleFactor, display: display.size, client: window.getContentSize(), zoom: window.webContents.getZoomFactor(),
+      availableScales: screen.getAllDisplays().map(item => item.scaleFactor)
+    }
+  })
+  try {
+    const page = await app.firstWindow()
+    await scaleFixture(app)
+    const laptop = await dimensions()
+    await profile(page, 'ps-AF')
+    const capture = async (name: string) => {
+      await page.evaluate(() => document.fonts.ready.then(() => undefined))
+      await page.screenshot({ path: info.outputPath(name + '.png') })
+    }
+    const settings = async (label = 'Settings') => page.getByRole('button', { name: label, exact: true }).click()
+    const theme = async (name: string, navigation = 'Settings', label = 'Appearance') => {
+      await settings(navigation)
+      await page.getByLabel(label).selectOption(name)
+    }
+    await theme('light')
+    await capture('ps-AF-settings')
+    await page.getByRole('button', { name: 'Home', exact: true }).click()
+    await capture('ps-AF-home')
+    await page.getByRole('button', { name: 'Courses', exact: true }).click()
+    await capture('ps-AF-courses')
+    await page.getByRole('button', { name: 'Home', exact: true }).click()
+    await page.getByRole('button', { name: 'Start first lesson' }).click()
+    await capture('ps-AF-active')
+    await page.keyboard.insertText('ښ')
+    await capture('ps-AF-error')
+    await page.keyboard.press('Backspace')
+    await page.keyboard.insertText(course('ps-AF')[0].text)
+    await expect(page.getByRole('heading', { name: 'Results', exact: true })).toBeVisible()
+    await capture('ps-AF-results')
+    await page.getByRole('button', { name: 'Home', exact: true }).click()
+    await capture('ps-AF-populated-home')
+    const colors: Record<string, unknown> = {}
+    for (const appearance of ['light', 'dark']) {
+      await theme(appearance)
+      colors[appearance] = await page.evaluate(() => {
+        const probe = document.createElement('span')
+        document.querySelector('.app-shell')!.append(probe)
+        const luminance = (role: string) => {
+          probe.style.color = 'var(--' + role + ')'
+          return getComputedStyle(probe).color.match(/\d+/g)!.slice(0, 3).map(channel => {
+            const level = Number(channel) / 255
+            return level <= 0.04045 ? level / 12.92 : ((level + 0.055) / 1.055) ** 2.4
+          }).reduce((sum, level, index) => sum + level * [0.2126, 0.7152, 0.0722][index], 0)
+        }
+        const pairs = [['text', 'surface'], ['muted', 'canvas'], ['muted', 'surface'], ['on-action', 'action'],
+          ['action', 'selected'], ['error', 'word-error'], ['success', 'surface'], ['boundary', 'surface'], ['boundary', 'canvas'], ['action', 'canvas']]
+        const ratios = Object.fromEntries(pairs.map(([foreground, background]) => {
+          const values = [foreground, background].map(luminance).sort((a, b) => a - b)
+          return [foreground + '/' + background, (values[1] + 0.05) / (values[0] + 0.05)]
+        }))
+        probe.remove()
+        return ratios
+      })
+      for (const [pair, ratio] of Object.entries(colors[appearance] as Record<string, number>)) expect(ratio, pair).toBeGreaterThanOrEqual(pair.startsWith('boundary') ? 3 : 4.5)
+      const field = await custom(page, 'ښه ورځ')
+      await capture('ps-AF-' + appearance + '-en-ui')
+      await page.keyboard.insertText('ش')
+      await marks(page, 1)
+      await capture('ps-AF-' + appearance + '-error')
+      await field.press('Backspace')
+      await page.keyboard.insertText('ښ')
+      await marks(page, 0)
+      await capture('ps-AF-' + appearance + '-repaired')
+      if (appearance === 'dark') await expect(page.locator('.live-status > div:last-child dd')).not.toHaveText('—')
+      await page.keyboard.insertText('ه ورځ')
+      await expect(page.getByRole('heading', { name: 'Results', exact: true })).toBeVisible()
+      if (appearance === 'dark') {
+        const output = info.outputPath('ps-AF-anonymous-card.png')
+        await app.evaluate(({ dialog }, path) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath: path }) }, output)
+        await page.getByRole('button', { name: 'Result card' }).click()
+        await expect(page.getByRole('checkbox', { name: 'Show name' })).not.toBeChecked()
+        await capture('ps-AF-card-dialog')
+        await page.getByRole('button', { name: 'Export PNG' }).click()
+        await expect(page.getByRole('status').getByText('Saved')).toBeVisible()
+        await page.keyboard.press('Escape')
+      }
+      await settings()
+      await page.getByLabel('Practice language').selectOption('fa-AF')
+      await custom(page, 'من کتاب دارم. هر روز می‌روم. (PDF 2026-12-09)')
+      await capture('fa-AF-' + appearance + '-mixed-en-ui')
+      await page.keyboard.insertText('من کباب')
+      await capture('fa-AF-' + appearance + '-error')
+      await settings()
+      await page.getByLabel('Practice language').selectOption('en-US')
+      await custom(page, 'Read the page, then write one clear sentence.')
+      await capture('en-US-' + appearance)
+      await settings()
+      await page.getByLabel('Practice language').selectOption('ps-AF')
+    }
+    await theme('dark')
+    await page.getByLabel('Interface language').selectOption('ps-AF')
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
+    await capture('ps-AF-localized-settings')
+    await page.getByRole('button', { name: 'کور', exact: true }).click()
+    await capture('ps-AF-localized-home')
+    await page.getByRole('button', { name: 'کورسونه', exact: true }).click()
+    await capture('ps-AF-localized-courses')
+    await page.getByRole('article').first().getByRole('button').click()
+    await expect(page.locator('.keyboard')).toHaveAttribute('dir', 'ltr')
+    await capture('ps-AF-localized-active')
+    await theme('light', 'امستنې', 'بڼه')
+    await page.getByRole('button', { name: 'کورسونه', exact: true }).click()
+    await page.getByRole('article').first().getByRole('button').click()
+    await capture('ps-AF-localized-active-light')
+    await theme('dark', 'امستنې', 'بڼه')
+    await page.getByLabel('د تمرین ژبه', { exact: true }).selectOption('fa-AF')
+    await page.getByLabel('د مخ ژبه', { exact: true }).selectOption('fa-AF')
+    await expect(page.locator('html')).toHaveAttribute('lang', 'fa-AF')
+    await capture('fa-AF-localized-settings')
+    await page.getByRole('button', { name: 'درس‌ها', exact: true }).click()
+    await capture('fa-AF-localized-courses')
+    await page.getByRole('article').first().getByRole('button').click()
+    await expect(page.locator('.passage')).toHaveAttribute('dir', 'rtl')
+    await capture('fa-AF-localized-active')
+    await theme('light', 'تنظیمات', 'ظاهر')
+    await page.getByRole('button', { name: 'درس‌ها', exact: true }).click()
+    await page.getByRole('article').first().getByRole('button').click()
+    await capture('fa-AF-localized-active-light')
+    await theme('dark', 'تنظیمات', 'ظاهر')
+    await page.getByLabel('زبان تمرین', { exact: true }).selectOption('en-US')
+    await page.getByRole('button', { name: 'درس‌ها', exact: true }).click()
+    await page.getByRole('article').first().getByRole('button').click()
+    await expect(page.locator('.passage')).toHaveAttribute('dir', 'ltr')
+    await capture('en-US-fa-ui')
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1472, 850))
+    const large = await dimensions()
+    await capture('en-US-fa-ui-large')
+    await scaleFixture(app)
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.setZoomFactor(2))
+    const zoom = await dimensions()
+    await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' })
+    await expect.poll(() => page.evaluate(() => matchMedia('(forced-colors: active)').matches && matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(true)
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await expect.poll(() => page.evaluate(() => innerWidth)).toBeLessThanOrEqual(Math.ceil(zoom.client[0] / zoom.zoom) + 1)
+    const forced = await app.evaluate(async ({ BrowserWindow }) => Array.from((await BrowserWindow.getAllWindows()[0].capturePage()).toPNG()))
+    await writeFile(info.outputPath('en-US-fa-ui-forced-colors-zoom-200.png'), Uint8Array.from(forced))
+    await page.locator('.typing-field').focus()
+    await page.locator('.typing-field').evaluate(field => field.scrollIntoView({ block: 'center' }))
+    await expect.poll(() => page.locator('.typing-field').evaluate(field => {
+      const bounds = field.getBoundingClientRect()
+      return bounds.top >= 0 && bounds.bottom <= innerHeight
+    })).toBe(true)
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+    const zoomedPractice = await app.evaluate(async ({ BrowserWindow }) => Array.from((await BrowserWindow.getAllWindows()[0].capturePage()).toPNG()))
+    await writeFile(info.outputPath('en-US-fa-ui-forced-colors-zoom-200-typing.png'), Uint8Array.from(zoomedPractice))
+    await expect.poll(() => page.evaluate(async () => (await document.fonts.load('400 30px "Noto Sans Arabic"', 'ښ ږ ړ ڼ ټ ډ ځ می‌روم')).length)).toBeGreaterThan(0)
+    await writeFile(info.outputPath('display-and-contrast.json'), JSON.stringify({ laptop, large, zoom, colors }, null, 2))
+  } finally { await app.close() }
 })

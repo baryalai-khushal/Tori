@@ -1,6 +1,8 @@
 param(
-    [string] $PreviousInstaller = 'release/Tori-1.0.0-Windows-x64.exe',
-    [string] $Installer = 'release/Tori-1.1.0-Windows-x64.exe',
+    [string] $FromVersion = '1.0.0',
+    [string] $ToVersion = '1.1.0',
+    [string] $PreviousInstaller = "release/Tori-$FromVersion-Windows-x64.exe",
+    [string] $Installer = "release/Tori-$ToVersion-Windows-x64.exe",
     [switch] $DesktopJourneys
 )
 $ErrorActionPreference = 'Stop'
@@ -23,11 +25,11 @@ function Install-TestPackage([string] $package) {
 
 try {
     Install-TestPackage $oldPackage
-    node (Join-Path $PSScriptRoot 'upgrade-fixture.mjs') $program $fixture seed
-    if ($LASTEXITCODE -ne 0) { throw 'The 1.0.0 seed journey failed.' }
+    node (Join-Path $PSScriptRoot 'upgrade-fixture.mjs') $program $fixture seed $FromVersion $ToVersion
+    if ($LASTEXITCODE -ne 0) { throw "The $FromVersion seed journey failed." }
     Install-TestPackage $newPackage
-    node (Join-Path $PSScriptRoot 'upgrade-fixture.mjs') $program $fixture verify
-    if ($LASTEXITCODE -ne 0) { throw 'The 1.1.0 upgrade verification failed.' }
+    node (Join-Path $PSScriptRoot 'upgrade-fixture.mjs') $program $fixture verify $FromVersion $ToVersion
+    if ($LASTEXITCODE -ne 0) { throw "The $ToVersion upgrade verification failed." }
     if ($DesktopJourneys) {
         $env:TORI_PACKAGED_EXE = $program
         npm.cmd run test:e2e

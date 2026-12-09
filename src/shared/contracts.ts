@@ -9,11 +9,12 @@ export const preferencesSchema = z.object({
   dailyMinutes: z.number().int().min(1).max(120), sound: z.boolean(), favorites: z.array(z.string().max(100)).default([]),
   soundVolume: z.number().int().min(0).max(100).default(30), keySound: z.boolean().default(false),
   errorSound: z.boolean().default(true), completionSound: z.boolean().default(false),
-  layout: z.enum(['auto', ...languages]).default('auto')
+  layout: z.enum(['auto', ...languages]).default('auto'),
+  resumeLessons: z.partialRecord(languageSchema, z.string().max(100)).default({})
 })
 export const defaults: Preferences = { interface: 'en-US', practice: 'en-US', stats: false,
   guide: true, theme: 'system', textSize: 30, dailyMinutes: 10, sound: true, favorites: [],
-  soundVolume: 30, keySound: false, errorSound: true, completionSound: true, layout: 'auto' }
+  soundVolume: 30, keySound: false, errorSound: true, completionSound: true, layout: 'auto', resumeLessons: {} }
 export const profileSchema = z.object({
   id: idSchema, name: z.string().trim().min(1).max(60), preferences: preferencesSchema
 })

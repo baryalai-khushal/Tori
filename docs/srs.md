@@ -89,3 +89,17 @@ Persist qualifying progress and each earned award date by local profile, practic
 Offer a keyboard-accessible **Report a text issue** action for bundled lessons and passages, including in a view where the learner can select the displayed source text independently of their typed input. In the report view, show the stable content ID, practice language, and selected source text, with a **Copy details** action. Use the ID of the lesson or passage from which the learner opened the report. If the selection is empty, prompt the learner to select an excerpt and keep copying unavailable until they do.
 
 Copy these three values as labeled plain text using the system clipboard. Preserve the excerpt's logical character order, whitespace, and Unicode characters. The payload shall contain only those three values. The report and clipboard actions shall work offline and leave submission to the learner. Show copy confirmation on success and allow retry after a clipboard failure. The action is scoped to bundled content.
+
+## Tori 1.2 learning interface
+
+### TORI-FR-UX-01 Lesson discovery and resume
+
+Home shall present the next guided lesson with its practice language, unit and title. Tori shall remember the last unfinished lesson ID separately for every saved profile and practice language. Continuing shall open that exact lesson from the beginning. Home shall offer independent interface, practice language and profile selectors. Courses shall present a unit outline and label current, completed and available lessons.
+
+### TORI-FR-UX-02 Practice and feedback
+
+The live view shall put active time and WPM above the passage, use intact text for highlights, and show a non-color cue on the specific incorrect character. Focus mode shall hide the guide and detailed statistics without changing their preferences. Results shall emphasize WPM and accuracy and offer a next step based on the session. The anonymous PNG shall use the Tori visual design. Settings shall group language, reading, sound and local data tasks and provide a reading preview.
+
+### TORI-NFR-UX-03 Access and visual integrity
+
+Navigation, practice controls and dialogs shall be operable by keyboard with visible focus. The interface and passage shall follow their independently selected directions. The keyboard guide shall preserve physical left-to-right geometry. Meaningful text and active control states shall use the WCAG 2.2 AA contrast thresholds that apply to them. The layout shall reflow at 200% zoom and expose usable forced-color and reduced-motion defaults.
